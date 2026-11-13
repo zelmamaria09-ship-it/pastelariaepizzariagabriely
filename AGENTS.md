@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Brand mark
+
+- The brand logo is the CDN asset pointer `src/assets/logo-gabriely.png.asset.json` (circular crop, transparent corners); `public/favicon.png` is a 64px copy of it and `public/cardapio.html` embeds the pointer's `url` in `#heroStage`. Reuse that pointer instead of re-uploading the logo, and regenerate `favicon.png` whenever the mark changes.
