@@ -601,6 +601,14 @@ function hAdd(d, entry){
 function hClear(d){ try { var h = hLoad(); delete h[d]; localStorage.setItem(HKEY, JSON.stringify(h)); } catch (e) {} }
 function lastInfo(){ try { var x = JSON.parse(localStorage.getItem(LKEY) || "{}"); return x && typeof x === "object" ? x : {}; } catch (e) { return {}; } }
 function saveLast(o){ try { localStorage.setItem(LKEY, JSON.stringify(o)); } catch (e) {} }
+var DB_URL = "https://thbxijonwywhsrlrxrwy.supabase.co", DB_KEY = "sb_publishable_pCm1k4F5_ONZA-3ByD9UGA_aTeW14N9";
+function serverSeq(details){
+  try {
+    var ctl = window.AbortController ? new AbortController() : null; var tm = setTimeout(function(){ if (ctl) ctl.abort(); }, 6000);
+    return fetch(DB_URL + "/rest/v1/rpc/create_order", {method:"POST", headers:{"apikey":DB_KEY, "Content-Type":"application/json"}, body:JSON.stringify({p_details:details}), signal:ctl ? ctl.signal : undefined})
+      .then(function(r){ clearTimeout(tm); return r.ok ? r.json() : null; }).then(function(n){ n = parseInt(n, 10); return n > 0 ? n : null; }).catch(function(){ return null; });
+  } catch (e) { return Promise.resolve(null); }
+}
 var SKEY = "gabriely-seq";
 function seqPeek(){ try { var n = parseInt(localStorage.getItem(SKEY) || "0", 10); return (isFinite(n) && n > 0 ? n : 0) + 1; } catch (e) { return 1; } }
 function seqCommit(n){ try { localStorage.setItem(SKEY, String(n)); } catch (e) {} }
@@ -834,12 +842,19 @@ function openCheckout(){
     if (!validate(true)){ e.preventDefault(); (fn.inp.value.trim().length < 2 ? fn.inp : fp.inp.value.replace(/\D/g, "").length < 10 ? fp.inp : (ent() && fa.inp.value.trim().length < 6) ? fa.inp : pay).focus(); return; }
     refresh();
     var d = normPhone(fp.inp.value);
-    var num = seqPeek(); frozenNum = num;
+    e.preventDefault();
+    var win = null; try { win = window.open("", "_blank"); } catch (x) {}
+    var draft = {name:fn.inp.value.trim(), phone:d, mode:ent() ? "entrega" : "retirada", address:ent() ? fa.inp.value.trim() : "", obs:obs.value.trim(), pay:pay.value, lines:clone(CART), subtotal:cartTotal(), fee:feeNow(), total:orderTotal()};
+    send.setAttribute("aria-disabled", "true"); toast("Gerando número do pedido…");
+    serverSeq(draft).then(function(srv){ var num = srv || seqPeek(); frozenNum = num;
     var saved = hAdd(d, {n:num, id:Date.now().toString(36), t:new Date().toISOString(), name:fn.inp.value.trim(), mode:ent() ? "entrega" : "retirada", address:ent() ? fa.inp.value.trim() : "", obs:obs.value.trim(), pay:pay.value, lines:clone(CART), subtotal:cartTotal(), fee:feeNow(), total:orderTotal()});
     saveLast({name:fn.inp.value.trim(), phone:d, address:fa.inp.value.trim(), pay:pay.value});
     frozen = orderText(fn.inp.value.trim(), fp.inp.value.trim(), obs.value.trim(), fa.inp.value.trim(), pay.value, troco.value.trim(), num); seqCommit(num); CART = []; persist(); refreshFab();
     toast("Pedido nº " + num + " aberto no WhatsApp. Toque em enviar lá para concluir." + (saved ? " Ele ficou guardado no histórico." : ""));
     setTimeout(function(){ closeLayer(); window.scrollTo({top:0, behavior:"smooth"}); }, 400);
+    var url = "https://wa.me/" + waDigits() + "?text=" + encodeURIComponent(frozen); send.href = url; send.removeAttribute("aria-disabled");
+    if (win && !win.closed) win.location.href = url; else window.location.href = url;
+    });
   });
   sh.addEventListener("submit", function(e){ e.preventDefault(); send.click(); });
   cm.addEventListener("click", function(){
