@@ -28,6 +28,12 @@ html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 96px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:var(--bg)}
+/* moldura lateral: listras de toldo de pastelaria nas cores da marca, com fio dourado */
+html::before,html::after{content:"";position:fixed;top:0;bottom:0;width:14px;z-index:35;pointer-events:none;
+  background:repeating-linear-gradient(135deg,#b3352c 0 18px,#f3e4d3 18px 36px)}
+html::before{left:0;box-shadow:inset -2px 0 0 var(--gold),inset -3px 0 0 rgba(0,0,0,.12)}
+html::after{right:0;box-shadow:inset 2px 0 0 var(--gold),inset 3px 0 0 rgba(0,0,0,.12)}
+@media (max-width:760px){html::before,html::after{width:8px}}
 .wrap{max-width:1120px;margin:0 auto}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
