@@ -153,3 +153,9 @@
     color: var(--color-foreground);
   }
 }
+
+/* selo "Edit with Lovable": mover para a esquerda para não cobrir o botão "Meu pedido" */
+#lovable-badge {
+  right: auto !important;
+  left: 12px !important;
+}
