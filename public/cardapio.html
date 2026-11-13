@@ -314,8 +314,11 @@ function norm(t){ return String(t || "").toLowerCase().normalize("NFD").replace(
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 
 var S = JSON.parse($("menu-state").textContent);
+try { var LS = JSON.parse(localStorage.getItem("gabriely-menu") || "null"); if (LS && Array.isArray(LS.cats) && Array.isArray(LS.items) && LS.store && Array.isArray(LS.store.hours)) S = LS; } catch (e) {}
 var DAYS = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
 var ID_RE = /^[0-9a-f]{32}$/;
+function hasPhoto(p){ return typeof p === "string" && (ID_RE.test(p) || p.indexOf("data:image/") === 0); }
+function photoSrc(p){ return ID_RE.test(p) ? "/fotos/" + p + ".png" : p; }
 
 function waDigits(){ return String(S.store.whatsapp || "").replace(/\D/g, ""); }
 function fmtPhone(d){
@@ -423,8 +426,8 @@ function renderMenu(){
 function card(it){
   var cd = el("article", "card" + (it.soldOut ? " is-sold" : "")), wrap = el("div", "stagewrap"), st = el("div", "stage"); st.tabIndex = 0;
   wrap.appendChild(st); cd.appendChild(wrap);
-  if (it.photo && ID_RE.test(it.photo)){
-    var img = el("img", "ph"); img.alt = it.name; img.loading = "lazy"; img.decoding = "async"; img.src = "/fotos/" + it.photo + ".png";
+  if (hasPhoto(it.photo)){
+    var img = el("img", "ph"); img.alt = it.name; img.loading = "lazy"; img.decoding = "async"; img.src = photoSrc(it.photo);
     img.addEventListener("error", function(){ img.remove(); st.appendChild(el("span", "hint", "Foto indisponível")); });
     img.addEventListener("click", function(){ openPhoto(it); });
     st.appendChild(img);
@@ -642,7 +645,7 @@ function openPhoto(it){
   var scrim = el("div", "scrim"); scrim.addEventListener("click", closeLayer); layer.appendChild(scrim);
   var modal = el("div", "modal"); modal.addEventListener("mousedown", function(e){ if (e.target === modal) closeLayer(); });
   var sh = el("div", "sheet"); sh.setAttribute("role", "dialog"); sh.setAttribute("aria-label", it.name);
-  var im = el("img", "zoomimg"); im.alt = it.name; im.src = "/fotos/" + it.photo + ".png"; sh.appendChild(im);
+  var im = el("img", "zoomimg"); im.alt = it.name; im.src = photoSrc(it.photo); sh.appendChild(im);
   sh.appendChild(el("h2", null, it.name));
   if (it.desc) sh.appendChild(el("p", "fine", it.desc));
   var price = it.sizes ? "Média " + brl(it.sizes.M) + " · Grande " + brl(it.sizes.G) : brl(it.price) + (it.unit ? " / un." : "");
@@ -956,7 +959,7 @@ function tabItems(box){
 function itemRow(i){
   var r = el("div", "arow" + (i.hidden ? " off" : "")); r.dataset.n = norm(i.name);
   var h = el("div", "arow-h");
-  if (i.photo && ID_RE.test(i.photo)){ var im = el("img", "thumb"); im.alt = ""; im.src = "/fotos/" + i.photo + ".png"; h.appendChild(im); }
+  if (hasPhoto(i.photo)){ var im = el("img", "thumb"); im.alt = ""; im.src = photoSrc(i.photo); h.appendChild(im); }
   else h.appendChild(el("div", "thumb", (i.name || "?").charAt(0).toUpperCase()));
   var info = el("div"); info.appendChild(el("div", "arow-n", i.name || "(sem nome)")); info.appendChild(el("div", "arow-p", priceText(i)));
   h.appendChild(info);
@@ -995,17 +998,16 @@ function editor(i){
   f.appendChild(choiceEditor(i));
   /* foto */
   var pb = el("div", "photo-row");
-  if (i.photo && ID_RE.test(i.photo)){ var im = el("img", "thumb"); im.alt = "Foto do item"; im.src = "/fotos/" + i.photo + ".png"; pb.appendChild(im); }
+  if (hasPhoto(i.photo)){ var im = el("img", "thumb"); im.alt = "Foto do item"; im.src = photoSrc(i.photo); pb.appendChild(im); }
   else pb.appendChild(el("div", "thumb", "Sem foto"));
   var pc = el("div"); pc.style.display = "grid"; pc.style.gap = "8px";
   var pst = el("p", "msg", "A foto aparece no cartão do item. O cliente toca nela para ver maior.");
   var fi = el("input"); fi.type = "file"; fi.accept = "image/*"; fi.hidden = true;
   fi.addEventListener("change", function(){ if (fi.files && fi.files[0]) uploadPhoto(i, fi.files[0], pst); });
-  var ub = sbtn(i.photo ? "Trocar foto" : "Enviar foto", function(){ fi.click(); }); ub.disabled = !ASSETS;
+  var ub = sbtn(i.photo ? "Trocar foto" : "Enviar foto", function(){ fi.click(); });
   var bb = el("div", "btns"); bb.appendChild(ub);
   if (i.photo) bb.appendChild(sbtn("Remover foto", function(){ i.photo = null; renderAdmin(); }, "danger"));
   pc.appendChild(bb); pc.appendChild(fi); pc.appendChild(pst);
-  if (!ASSETS) pst.textContent = "O envio de fotos não está disponível nesta visualização.";
   pb.appendChild(pc); f.appendChild(el("div", null)); f.lastChild.appendChild(el("span", "msg", "Foto do item")); f.lastChild.appendChild(pb);
   /* modelo 3D */
   var ms = el("select"); ms.appendChild(new Option("Manter o modelo atual", ""));
@@ -1036,11 +1038,13 @@ function shrink(file, max){
   });
 }
 function uploadPhoto(i, file, st){
-  if (!ASSETS){ st.textContent = "O envio de fotos não está disponível nesta visualização."; return; }
   st.className = "msg"; st.textContent = "Preparando a foto…";
-  shrink(file, 1000).then(function(blob){ st.textContent = "Enviando…"; return ASSETS.upload(blob, {type:"image/jpeg"}); })
-    .then(function(r){ i.photo = r.id; ADM.note = "Foto enviada. Publique para ela aparecer no cardápio."; renderAdmin(); })
-    .catch(function(e){ st.className = "msg bad"; st.textContent = UPMSG[e && e.code] || "Não foi possível enviar a foto. Tente de novo."; });
+  shrink(file, 800).then(function(blob){
+    var rd = new FileReader();
+    rd.onload = function(){ i.photo = String(rd.result); ADM.note = "Foto anexada. Toque em Salvar alterações para ela aparecer no cardápio."; renderAdmin(); };
+    rd.onerror = function(){ st.className = "msg bad"; st.textContent = "Não consegui ler essa imagem. Tente JPG ou PNG."; };
+    rd.readAsDataURL(blob);
+  }).catch(function(e){ st.className = "msg bad"; st.textContent = UPMSG[e && e.code] || "Não foi possível usar a foto. Tente de novo."; });
 }
 
 /* escolha de sabores: lista de ingredientes ou meio a meio */
