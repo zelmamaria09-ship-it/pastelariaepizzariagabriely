@@ -908,7 +908,7 @@ function renderAdmin(){
   var act = el("div", "adm-actions");
   var stat = el("span", "msg"); stat.id = "admStatus"; stat.setAttribute("role", "status"); act.appendChild(stat);
   var disc = sbtn("Descartar", discardAll); disc.id = "admDiscard"; act.appendChild(disc);
-  var pub = el("button", "btn", "Publicar alterações"); pub.type = "button"; pub.id = "admPub"; pub.addEventListener("click", publishNow); act.appendChild(pub);
+  var pub = el("button", "btn", "Salvar alterações"); pub.type = "button"; pub.id = "admPub"; pub.addEventListener("click", publishNow); act.appendChild(pub);
   act.appendChild(sbtn("Fechar", closeAdmin));
   if (hasPass()) act.appendChild(sbtn("Bloquear", function(){ setUnlocked(false); closeAdmin(); }));
   top.appendChild(act); ov.appendChild(top);
@@ -925,11 +925,10 @@ function renderAdmin(){
 }
 function refreshBar(){
   var pub = $("admPub"), disc = $("admDiscard"), st = $("admStatus"); if (!pub) return;
-  var d = dirty(); pub.disabled = !d || !ART; disc.disabled = !d;
-  if (!ART){ st.textContent = "Publicação indisponível nesta visualização."; st.className = "msg bad"; }
-  else if (ADM.busy){ st.textContent = ADM.busy; st.className = "msg"; }
+  var d = dirty(); pub.disabled = !d; disc.disabled = !d;
+  if (ADM.busy){ st.textContent = ADM.busy; st.className = "msg"; }
   else if (ADM.err){ st.textContent = ADM.err; st.className = "msg bad"; }
-  else { st.textContent = d ? "Há alterações não publicadas." : "Tudo publicado."; st.className = "msg" + (d ? "" : " ok"); }
+  else { st.textContent = d ? "Há alterações não salvas." : "Tudo salvo neste aparelho."; st.className = "msg" + (d ? "" : " ok"); }
 }
 
 /* aba Itens */
@@ -1256,18 +1255,15 @@ function buildDoc(state){
 }
 var PUBMSG = {not_writer:"Você só pode ver esta página, não editar.", not_granted:"Você só pode ver esta página, não editar.", too_large:"A página ficou grande demais. Remova fotos ou itens.", rate_limited:"Muitas publicações seguidas. Espere um pouco.", upstream_error:"Não foi possível publicar agora. Tente de novo.", invalid_content:"Não foi possível montar a página."};
 function publishNow(){
-  if (!ART || !dirty()) return;
+  if (!dirty()) return;
   ADM.busy = ""; var errs = validateDraft(D);
   if (errs.length){ ADM.err = errs[0] + (errs.length > 1 ? " (e mais " + (errs.length - 1) + ")" : ""); refreshBar(); return; }
-  ADM.err = ""; ADM.busy = "Publicando…"; saveDraft(); refreshBar(); $("admPub").disabled = true;
-  var doc; try { doc = buildDoc(D); } catch (e) { ADM.busy = ""; ADM.err = "Não foi possível montar a página."; refreshBar(); return; }
-  ART.publish(doc).then(function(){ ADM.busy = "Publicado. Atualizando a página…"; refreshBar(); })
-    .catch(function(e){
-      var c = e && e.code; ADM.busy = "";
-      if (c === "conflict"){ ADM.busy = "Outra versão foi publicada. Recarregando com suas alterações guardadas…"; }
-      else ADM.err = PUBMSG[c] || "Não foi possível publicar agora.";
-      refreshBar();
-    });
+  ADM.err = ""; ADM.busy = "Salvando…"; refreshBar(); $("admPub").disabled = true;
+  try { localStorage.setItem("gabriely-menu", JSON.stringify(D)); }
+  catch (e){ ADM.busy = ""; ADM.err = "Não foi possível salvar: o espaço do navegador encheu. Remova fotos enviadas recentemente e tente de novo."; refreshBar(); return; }
+  try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {}
+  ADM.busy = "Salvo. Atualizando a página…"; refreshBar();
+  setTimeout(function(){ location.reload(); }, 400);
 }
 
 /* início */
