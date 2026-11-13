@@ -14,13 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      orders: {
+        Row: {
+          created_at: string
+          customer_name: string | null
+          customer_phone: string | null
+          details: Json
+          id: string
+          mode: string | null
+          number: number
+          total: number | null
+        }
+        Insert: {
+          created_at?: string
+          customer_name?: string | null
+          customer_phone?: string | null
+          details?: Json
+          id?: string
+          mode?: string | null
+          number?: never
+          total?: number | null
+        }
+        Update: {
+          created_at?: string
+          customer_name?: string | null
+          customer_phone?: string | null
+          details?: Json
+          id?: string
+          mode?: string | null
+          number?: never
+          total?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      create_order: { Args: { p_details: Json }; Returns: number }
     }
     Enums: {
       [_ in never]: never
