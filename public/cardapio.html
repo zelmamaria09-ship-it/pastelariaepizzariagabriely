@@ -1272,27 +1272,19 @@ $("q").addEventListener("input", function(){ QRY = norm($("q").value.trim()); re
 $("fab").addEventListener("click", openDrawer);
 setInterval(renderHours, 60000);
 
-/* administração: só aparece para quem pode editar esta página */
+/* administração: painel local, salvo no navegador deste aparelho */
 function detectAdmin(){
-  if (!window.claude || !window.claude.use) return;
-  window.claude.use("user").then(function(u){ return u ? u.canEdit() : false; }).then(function(ok){
-    if (!ok) return null;
-    return Promise.all([window.claude.use("artifact"), window.claude.use("assets")]);
-  }).then(function(r){
-    if (!r || !r[0]) return;
-    ART = r[0]; ASSETS = r[1] || null;
-        window.addEventListener("hashchange", function(){ if (location.hash === "#admin" && !D) requestAdmin(); });
-    if (location.hash === "#admin") requestAdmin();
-  }).catch(function(){});
+  window.addEventListener("hashchange", function(){ if (location.hash === "#admin" && !D) requestAdmin(); });
+  if (location.hash === "#admin") requestAdmin();
 }
 detectAdmin();
 
-/* acesso escondido: 5 toques seguidos na logo (só funciona para quem pode editar a página) */
+/* acesso escondido: 5 toques seguidos na logo */
 (function(){
   var logo = document.querySelector("#heroStage img"), n = 0, tm = null; if (!logo) return;
   logo.addEventListener("click", function(){
     n++; clearTimeout(tm); tm = setTimeout(function(){ n = 0; }, 2500);
-    if (n >= 5){ n = 0; if (ART && !D) requestAdmin(); }
+    if (n >= 5){ n = 0; if (!D) requestAdmin(); }
   });
 })();
 </script>
