@@ -906,6 +906,7 @@ function priceText(i){ return i.sizes ? "Média " + brl(i.sizes.M) + " · Grande
 /* abrir e fechar */
 function saveDraft(){ try { if (dirty()) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(D)); else sessionStorage.removeItem(DRAFT_KEY); } catch (e) {} }
 function openAdmin(){
+  if (!openAdmin.ok){ MENU_READY.catch(function(){}).then(function(){ openAdmin.ok = true; openAdmin(); }); return; }
   D = clone(S); S0 = JSON.stringify(S); ADM.note = "";
   try {
     var raw = sessionStorage.getItem(DRAFT_KEY);
@@ -950,7 +951,7 @@ function refreshBar(){
   var d = dirty(); pub.disabled = !d; disc.disabled = !d;
   if (ADM.busy){ st.textContent = ADM.busy; st.className = "msg"; }
   else if (ADM.err){ st.textContent = ADM.err; st.className = "msg bad"; }
-  else { st.textContent = d ? "Há alterações não salvas." : "Tudo salvo neste aparelho."; st.className = "msg" + (d ? "" : " ok"); }
+  else { st.textContent = d ? "Há alterações não salvas." : "Tudo salvo para todos os clientes."; st.className = "msg" + (d ? "" : " ok"); }
 }
 
 /* aba Itens */
@@ -1295,24 +1296,29 @@ function publishNow(){
   .then(function(ok){
     if (ok !== true){ setUnlocked(false); fail("Senha não confere. Feche o painel e entre de novo."); return; }
     if (NEW_TOK){ setTok(NEW_TOK); NEW_TOK = null; }
-    try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {}
-    ADM.busy = "Salvo para todos. Atualizando a página…"; refreshBar();
-    setTimeout(function(){ location.reload(); }, 400);
+    return loadShared().then(function(m){
+      if (stableStr(m) !== stableStr(D)){ fail("O salvamento não foi confirmado. Tente de novo."); return; }
+      try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {}
+      S = m; S0 = JSON.stringify(D); ADM.busy = ""; ADM.note = "Salvo para todos os clientes às " + new Date().toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"}) + ".";
+      reconcileCart(); renderMenu(); renderHours(); renderStoreInfo(); refreshFab(); renderAdmin();
+    });
   }).catch(function(){ fail("Não foi possível salvar agora. Verifique a internet e tente de novo."); });
 }
 
 /* início */
 reconcileCart(); renderMenu(); renderHours(); renderStoreInfo(); refreshFab(); spy();
-fetch(DB_URL + "/rest/v1/menu_state?id=eq.1&select=data", {headers:{apikey:DB_KEY}, cache:"no-store"})
-  .then(function(r){ return r.ok ? r.json() : []; })
-  .then(function(rows){ var m = rows && rows[0] && rows[0].data; if (!validMenu(m) || D) return;
+function stableStr(v){ if (Array.isArray(v)) return "[" + v.map(stableStr).join(",") + "]"; if (v && typeof v === "object") return "{" + Object.keys(v).sort().filter(function(k){ return v[k] !== undefined; }).map(function(k){ return JSON.stringify(k) + ":" + stableStr(v[k]); }).join(",") + "}"; return JSON.stringify(v); }
+function loadShared(){ return fetch(DB_URL + "/rest/v1/menu_state?id=eq.1&select=data", {headers:{apikey:DB_KEY}, cache:"no-store"})
+  .then(function(r){ return r.ok ? r.json() : []; }).then(function(rows){ return rows && rows[0] && rows[0].data; }); }
+var MENU_READY = loadShared()
+  .then(function(m){ if (!validMenu(m) || D) return;
     S = m; reconcileCart(); renderMenu(); renderHours(); renderStoreInfo(); refreshFab(); spy(); })
   .catch(function(){});
 $("q").addEventListener("input", function(){ QRY = norm($("q").value.trim()); renderMenu(); spy(); });
 $("fab").addEventListener("click", openDrawer);
 setInterval(renderHours, 60000);
 
-/* administração: painel local, salvo no navegador deste aparelho */
+/* administração: salva no Lovable Cloud para todos */
 function detectAdmin(){
   window.addEventListener("hashchange", function(){ if (location.hash === "#admin" && !D) requestAdmin(); });
   if (location.hash === "#admin") requestAdmin();
