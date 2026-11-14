@@ -950,7 +950,7 @@ function refreshBar(){
   var d = dirty(); pub.disabled = !d; disc.disabled = !d;
   if (ADM.busy){ st.textContent = ADM.busy; st.className = "msg"; }
   else if (ADM.err){ st.textContent = ADM.err; st.className = "msg bad"; }
-  else { st.textContent = d ? "Há alterações não salvas." : "Tudo salvo neste aparelho."; st.className = "msg" + (d ? "" : " ok"); }
+  else { st.textContent = d ? "Há alterações não salvas." : "Tudo salvo para todos os clientes."; st.className = "msg" + (d ? "" : " ok"); }
 }
 
 /* aba Itens */
@@ -1312,7 +1312,7 @@ $("q").addEventListener("input", function(){ QRY = norm($("q").value.trim()); re
 $("fab").addEventListener("click", openDrawer);
 setInterval(renderHours, 60000);
 
-/* administração: painel local, salvo no navegador deste aparelho */
+/* administração: salva no Lovable Cloud para todos */
 function detectAdmin(){
   window.addEventListener("hashchange", function(){ if (location.hash === "#admin" && !D) requestAdmin(); });
   if (location.hash === "#admin") requestAdmin();
