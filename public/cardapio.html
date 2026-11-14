@@ -320,7 +320,8 @@ function norm(t){ return String(t || "").toLowerCase().normalize("NFD").replace(
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 
 var S = JSON.parse($("menu-state").textContent);
-try { var LS = JSON.parse(localStorage.getItem("gabriely-menu") || "null"); if (LS && Array.isArray(LS.cats) && Array.isArray(LS.items) && LS.store && Array.isArray(LS.store.hours)) S = LS; } catch (e) {}
+function validMenu(m){ return m && Array.isArray(m.cats) && Array.isArray(m.items) && m.store && Array.isArray(m.store.hours); }
+try { localStorage.removeItem("gabriely-menu"); } catch (e) {}
 var DAYS = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
 var ID_RE = /^[0-9a-f]{32}$/;
 function hasPhoto(p){ return typeof p === "string" && (ID_RE.test(p) || p.indexOf("data:image/") === 0); }
@@ -1112,6 +1113,11 @@ function newHash(pw){
   var salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
   return derive(pw, salt, ADM_ITER).then(function(h){ return {s:salt, h:h, i:ADM_ITER}; });
 }
+var TOK_KEY = "gabriely-tok";
+function srvToken(pw, a){ return derive(pw, a.s + "5e7a", a.i || ADM_ITER); }
+function getTok(){ try { return sessionStorage.getItem(TOK_KEY) || ""; } catch (e) { return ""; } }
+function setTok(t){ try { sessionStorage.setItem(TOK_KEY, t); } catch (e) {} }
+var NEW_TOK = null;
 function hasPass(){ var a = S.store.adm; return !!(a && a.h && a.s); }
 function isUnlocked(){ try { return Date.now() < Number(sessionStorage.getItem(ADM_KEY) || 0); } catch (e) { return false; } }
 function setUnlocked(on){ try { if (on) sessionStorage.setItem(ADM_KEY, String(Date.now() + 30 * 60 * 1000)); else sessionStorage.removeItem(ADM_KEY); } catch (e) {} }
@@ -1138,7 +1144,7 @@ function showLogin(){
     var a = S.store.adm;
     derive(inp.value, a.s, a.i || ADM_ITER).then(function(h){
       go.disabled = false;
-      if (h === a.h){ setUnlocked(true); TRIES = []; root.textContent = ""; openAdmin(); }
+      if (h === a.h){ srvToken(inp.value, a).then(setTok); setUnlocked(true); TRIES = []; root.textContent = ""; openAdmin(); }
       else { TRIES.push(Date.now()); er.textContent = "Senha incorreta."; inp.value = ""; inp.focus(); }
     }).catch(function(){ go.disabled = false; er.textContent = "Não foi possível conferir a senha neste navegador."; });
   });
@@ -1151,7 +1157,7 @@ function passEditor(box){
   var msgEl = el("p", "msg"); var b = sbtn("Trocar senha", function(){
     if (p1.value.length < 8){ msgEl.className = "msg bad"; msgEl.textContent = "Use pelo menos 8 caracteres."; return; }
     if (p1.value !== p2.value){ msgEl.className = "msg bad"; msgEl.textContent = "As senhas não são iguais."; return; }
-    newHash(p1.value).then(function(h){ st.adm = h; p1.value = p2.value = ""; msgEl.className = "msg ok"; msgEl.textContent = "Senha trocada. Ela só vale depois de publicar as alterações."; refreshBar(); })
+    var pwN = p1.value; newHash(pwN).then(function(h){ st.adm = h; return srvToken(pwN, h).then(function(t){ NEW_TOK = t; return h; }); }).then(function(h){ p1.value = p2.value = ""; msgEl.className = "msg ok"; msgEl.textContent = "Senha trocada. Ela só vale depois de publicar as alterações."; refreshBar(); })
       .catch(function(){ msgEl.className = "msg bad"; msgEl.textContent = "Não foi possível trocar a senha neste navegador."; });
   });
   c.appendChild(b); c.appendChild(msgEl); box.appendChild(c);
@@ -1280,15 +1286,28 @@ function publishNow(){
   ADM.busy = ""; var errs = validateDraft(D);
   if (errs.length){ ADM.err = errs[0] + (errs.length > 1 ? " (e mais " + (errs.length - 1) + ")" : ""); refreshBar(); return; }
   ADM.err = ""; ADM.busy = "Salvando…"; refreshBar(); $("admPub").disabled = true;
-  try { localStorage.setItem("gabriely-menu", JSON.stringify(D)); }
-  catch (e){ ADM.busy = ""; ADM.err = "Não foi possível salvar: o espaço do navegador encheu. Remova fotos enviadas recentemente e tente de novo."; refreshBar(); return; }
-  try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {}
-  ADM.busy = "Salvo. Atualizando a página…"; refreshBar();
-  setTimeout(function(){ location.reload(); }, 400);
+  var tok = getTok();
+  function fail(m){ ADM.busy = ""; ADM.err = m; refreshBar(); $("admPub").disabled = false; }
+  if (!tok){ setUnlocked(false); fail("Entre de novo com a senha para salvar."); return; }
+  fetch(DB_URL + "/rest/v1/rpc/save_menu", {method:"POST", headers:{"Content-Type":"application/json", apikey:DB_KEY},
+    body: JSON.stringify({p_token: tok, p_data: D, p_new_token: NEW_TOK})})
+  .then(function(r){ return r.ok ? r.json() : Promise.reject(r.status); })
+  .then(function(ok){
+    if (ok !== true){ setUnlocked(false); fail("Senha não confere. Feche o painel e entre de novo."); return; }
+    if (NEW_TOK){ setTok(NEW_TOK); NEW_TOK = null; }
+    try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    ADM.busy = "Salvo para todos. Atualizando a página…"; refreshBar();
+    setTimeout(function(){ location.reload(); }, 400);
+  }).catch(function(){ fail("Não foi possível salvar agora. Verifique a internet e tente de novo."); });
 }
 
 /* início */
 reconcileCart(); renderMenu(); renderHours(); renderStoreInfo(); refreshFab(); spy();
+fetch(DB_URL + "/rest/v1/menu_state?id=eq.1&select=data", {headers:{apikey:DB_KEY}, cache:"no-store"})
+  .then(function(r){ return r.ok ? r.json() : []; })
+  .then(function(rows){ var m = rows && rows[0] && rows[0].data; if (!validMenu(m) || D) return;
+    S = m; reconcileCart(); renderMenu(); renderHours(); renderStoreInfo(); refreshFab(); spy(); })
+  .catch(function(){});
 $("q").addEventListener("input", function(){ QRY = norm($("q").value.trim()); renderMenu(); spy(); });
 $("fab").addEventListener("click", openDrawer);
 setInterval(renderHours, 60000);
