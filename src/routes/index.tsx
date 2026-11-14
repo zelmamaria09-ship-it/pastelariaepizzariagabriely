@@ -19,7 +19,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   return (
     <iframe
-      src="/cardapio.html"
+      src={"/cardapio.html?v=" + Date.now()}
       title="Cardápio Pastelaria Gabriely"
       className="fixed inset-0 h-full w-full border-0"
     />
