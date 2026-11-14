@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      menu_admin: {
+        Row: {
+          id: number
+          token_hash: string
+        }
+        Insert: {
+          id?: number
+          token_hash: string
+        }
+        Update: {
+          id?: number
+          token_hash?: string
+        }
+        Relationships: []
+      }
+      menu_state: {
+        Row: {
+          data: Json
+          id: number
+          updated_at: string
+        }
+        Insert: {
+          data: Json
+          id?: number
+          updated_at?: string
+        }
+        Update: {
+          data?: Json
+          id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           created_at: string
@@ -53,6 +86,10 @@ export type Database = {
     }
     Functions: {
       create_order: { Args: { p_details: Json }; Returns: number }
+      save_menu: {
+        Args: { p_data: Json; p_new_token?: string; p_token: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
