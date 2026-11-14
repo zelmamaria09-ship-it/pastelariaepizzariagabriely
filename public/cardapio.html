@@ -1297,7 +1297,7 @@ function publishNow(){
     if (ok !== true){ setUnlocked(false); fail("Senha não confere. Feche o painel e entre de novo."); return; }
     if (NEW_TOK){ setTok(NEW_TOK); NEW_TOK = null; }
     return loadShared().then(function(m){
-      if (JSON.stringify(m) !== JSON.stringify(D)){ fail("O salvamento não foi confirmado. Tente de novo."); return; }
+      if (stableStr(m) !== stableStr(D)){ fail("O salvamento não foi confirmado. Tente de novo."); return; }
       try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {}
       S = m; S0 = JSON.stringify(D); ADM.busy = ""; ADM.note = "Salvo para todos os clientes às " + new Date().toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"}) + ".";
       reconcileCart(); renderMenu(); renderHours(); renderStoreInfo(); refreshFab(); renderAdmin();
@@ -1307,6 +1307,7 @@ function publishNow(){
 
 /* início */
 reconcileCart(); renderMenu(); renderHours(); renderStoreInfo(); refreshFab(); spy();
+function stableStr(v){ if (Array.isArray(v)) return "[" + v.map(stableStr).join(",") + "]"; if (v && typeof v === "object") return "{" + Object.keys(v).sort().filter(function(k){ return v[k] !== undefined; }).map(function(k){ return JSON.stringify(k) + ":" + stableStr(v[k]); }).join(",") + "}"; return JSON.stringify(v); }
 function loadShared(){ return fetch(DB_URL + "/rest/v1/menu_state?id=eq.1&select=data&t=" + Date.now(), {headers:{apikey:DB_KEY}, cache:"no-store"})
   .then(function(r){ return r.ok ? r.json() : []; }).then(function(rows){ return rows && rows[0] && rows[0].data; }); }
 var MENU_READY = loadShared()
