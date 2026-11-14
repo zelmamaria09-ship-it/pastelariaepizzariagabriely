@@ -1308,7 +1308,7 @@ function publishNow(){
 /* início */
 reconcileCart(); renderMenu(); renderHours(); renderStoreInfo(); refreshFab(); spy();
 function stableStr(v){ if (Array.isArray(v)) return "[" + v.map(stableStr).join(",") + "]"; if (v && typeof v === "object") return "{" + Object.keys(v).sort().filter(function(k){ return v[k] !== undefined; }).map(function(k){ return JSON.stringify(k) + ":" + stableStr(v[k]); }).join(",") + "}"; return JSON.stringify(v); }
-function loadShared(){ return fetch(DB_URL + "/rest/v1/menu_state?id=eq.1&select=data&t=" + Date.now(), {headers:{apikey:DB_KEY}, cache:"no-store"})
+function loadShared(){ return fetch(DB_URL + "/rest/v1/menu_state?id=eq.1&select=data", {headers:{apikey:DB_KEY}, cache:"no-store"})
   .then(function(r){ return r.ok ? r.json() : []; }).then(function(rows){ return rows && rows[0] && rows[0].data; }); }
 var MENU_READY = loadShared()
   .then(function(m){ if (!validMenu(m) || D) return;
