@@ -82,3 +82,57 @@ describe("Order message", () => {
     expect(text).toContain("*Total: R$29.00*");
   });
 });
+
+const totalsStart = html.lastIndexOf("function totalsBlock(");
+const totalsSource = html.slice(
+  totalsStart,
+  html.indexOf("function modeControl(", totalsStart),
+);
+
+function summary(mode: "retirada" | "entrega"): string[] {
+  const nodes: any[] = [];
+  const mk = () => {
+    const node = {
+      text: "",
+      children: [] as any[],
+      appendChild(child: any) {
+        node.children.push(child);
+        nodes.push(child);
+        return child;
+      },
+    };
+    nodes.push(node);
+    return node;
+  };
+  runInNewContext(totalsSource + "; totalsBlock(root)", {
+    el: (_tag: string, _cls: string | null, text?: string) => {
+      const node = mk();
+      node.text = text || "";
+      return node;
+    },
+    root: mk(),
+    MODE: mode,
+    deliveryOn: () => true,
+    feeNow: () => 5,
+    orderTotal: () => 29,
+    cartTotal: () => 24,
+    brl: (v: number) => "R$" + v.toFixed(2),
+  });
+  return nodes.map((n) => n.text).filter(Boolean);
+}
+
+describe("On-screen order summary", () => {
+  it("shows no subtotal row on pickup", () => {
+    const texts = summary("retirada");
+    expect(texts).not.toContain("Subtotal");
+    expect(texts).toContain("Total");
+    expect(texts).toContain("R$29.00");
+  });
+
+  it("keeps the delivery fee row without a subtotal row", () => {
+    const texts = summary("entrega");
+    expect(texts).not.toContain("Subtotal");
+    expect(texts).toContain("Taxa de entrega");
+    expect(texts).toContain("Total");
+  });
+});
