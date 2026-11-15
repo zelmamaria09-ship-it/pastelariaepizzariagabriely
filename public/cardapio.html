@@ -632,7 +632,6 @@ function repeatOrder(en){
 
 /* resumo de valores */
 function totalsBlock(parent){
-  var sub = el("div", "sumrow"); sub.appendChild(el("span", null, "Subtotal")); sub.appendChild(el("span", null, brl(cartTotal()))); parent.appendChild(sub);
   if (MODE === "entrega" && deliveryOn()){ var f = el("div", "sumrow"); f.appendChild(el("span", null, "Taxa de entrega")); f.appendChild(el("span", null, brl(feeNow()))); parent.appendChild(f); }
   var tot = el("div", "total"); tot.appendChild(el("span", null, "Total")); tot.appendChild(el("span", null, brl(orderTotal()))); parent.appendChild(tot);
 }
