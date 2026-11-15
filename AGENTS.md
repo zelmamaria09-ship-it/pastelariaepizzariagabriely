@@ -32,3 +32,7 @@ use the editor.
 ## Brand mark
 
 - The brand logo is the CDN asset pointer `src/assets/logo-gabriely.png.asset.json` (circular crop, transparent corners); `public/favicon.png` is a 64px copy of it and `public/cardapio.html` embeds the pointer's `url` in `#heroStage`. Reuse that pointer instead of re-uploading the logo, and regenerate `favicon.png` whenever the mark changes.
+
+## Order item names
+
+- Build cart and WhatsApp item labels through `fullName` and `lineLabel` from the current menu name, adding the product type for abbreviated pastel names; this keeps saved carts, repeated orders and outgoing messages consistent without changing administrator data.

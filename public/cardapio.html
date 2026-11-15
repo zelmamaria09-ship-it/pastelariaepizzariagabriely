@@ -346,7 +346,11 @@ function unitPrice(it, size, half){
   if (half){ var o = itemById(half); if (o && o.sizes) p = Math.max(p, priceOf(o, size)); }
   return p;
 }
-function fullName(it){ return it.full || it.name; }
+function fullName(it){
+  var name = String(it.name || "").trim();
+  var pastel = (it.m && it.m.t === "pastel") || /^pastel-/.test(it.cat || "");
+  return pastel && !/^pastel\b/i.test(name) ? "Pastel de " + name : name;
+}
 function lineLabel(it, size, o){
   o = o || {}; var n = fullName(it);
   if (o.half){ var h = itemById(o.half); if (h) n = "½ " + fullName(it) + " + ½ " + fullName(h); }
