@@ -42,9 +42,10 @@ describe("Order item names", () => {
   });
 });
 
+const orderTextStart = html.lastIndexOf("function orderText(");
 const orderTextSource = html.slice(
-  html.indexOf("function orderText("),
-  html.indexOf("/* histórico de pedidos */"),
+  orderTextStart,
+  html.indexOf("/* histórico de pedidos */", orderTextStart),
 );
 
 function message(env: Record<string, unknown> = {}): string {
