@@ -3,7 +3,7 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
 const html = readFileSync("public/cardapio.html", "utf8");
-const start = html.indexOf("function fullName(it)");
+const start = html.lastIndexOf("function fullName(it)");
 const end = html.indexOf("function lineKey(", start);
 const source = html.slice(start, end);
 
