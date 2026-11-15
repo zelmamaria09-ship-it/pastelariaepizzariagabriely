@@ -41,3 +41,44 @@ describe("Order item names", () => {
       .toBe("½ Pizza Calabresa + ½ Pizza de Frango (grande)");
   });
 });
+
+const orderTextStart = html.lastIndexOf("function orderText(");
+const orderTextSource = html.slice(
+  orderTextStart,
+  html.indexOf("/* histórico de pedidos */", orderTextStart),
+);
+
+function message(env: Record<string, unknown> = {}): string {
+  return runInNewContext(
+    orderTextSource + "; orderText('Zelma', '(66) 99697-5395', '', 'Rua A, 10', 'Pix', '', 3)",
+    {
+      MODE: "retirada",
+      CART: [{ qty: 2, name: "Pastel de Carne com Queijo", price: 12 }],
+      deliveryOn: () => true,
+      zoneSel: () => null,
+      etaText: () => "",
+      seqPeek: () => 7,
+      brl: (v: number) => "R$" + v.toFixed(2),
+      cartTotal: () => 24,
+      feeNow: () => 5,
+      orderTotal: () => 24,
+      ...env,
+    },
+  ) as string;
+}
+
+describe("Order message", () => {
+  it("sends no subtotal line", () => {
+    const text = message();
+    expect(text).not.toMatch(/subtotal/i);
+    expect(text).toContain("2x Pastel de Carne com Queijo = R$24.00");
+    expect(text).toContain("*Total: R$24.00*");
+  });
+
+  it("still sends the delivery fee and the total on delivery orders", () => {
+    const text = message({ MODE: "entrega", orderTotal: () => 29 });
+    expect(text).not.toMatch(/subtotal/i);
+    expect(text).toContain("Taxa de entrega: R$5.00");
+    expect(text).toContain("*Total: R$29.00*");
+  });
+});
