@@ -722,8 +722,8 @@ function orderText(name, phone, obs, addr, pay, troco, num){
   if (etaText()) lines.push("Previsão informada: " + etaText());
   lines.push("", "*Itens*");
   CART.forEach(function(l){ lines.push(l.qty + "x " + l.name + " = " + brl(l.price * l.qty)); });
-  lines.push("", "Subtotal: " + brl(cartTotal()));
-  if (ent) lines.push("Taxa de entrega: " + brl(feeNow()));
+  if (ent) lines.push("", "Taxa de entrega: " + brl(feeNow()));
+  else lines.push("");
   lines.push("*Total: " + brl(orderTotal()) + "*");
   if (obs) lines.push("", "Observações: " + obs);
   return lines.join("\n");
