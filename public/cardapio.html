@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><script>try{var t=localStorage.getItem("gabriely-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script></head><body>
 <title>Cardápio Pastelaria Gabriely</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Poppins:wght@400;500;600&display=swap">
@@ -34,6 +34,7 @@ html::before,html::after{content:"";position:fixed;top:0;bottom:0;width:14px;z-i
 html::before{left:0;box-shadow:inset -2px 0 0 var(--gold),inset -3px 0 0 rgba(0,0,0,.12)}
 html::after{right:0;box-shadow:inset 2px 0 0 var(--gold),inset 3px 0 0 rgba(0,0,0,.12)}
 @media (max-width:760px){html::before,html::after{width:8px}}
+.themebtn{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));z-index:36;display:inline-flex;align-items:center;gap:6px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .wrap{max-width:1120px;margin:0 auto}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -279,6 +280,8 @@ details.sumd .sum{margin-top:6px}
 
 <div class="wrap searchrow" id="menuTop"><input id="q" type="search" placeholder="Buscar no cardápio (ex.: calabresa, pastel de carne)" aria-label="Buscar no cardápio" autocomplete="off"></div>
 
+<button class="themebtn" id="themeBtn" type="button" aria-label="Alternar entre modo claro e modo noturno"></button>
+
 <nav class="tabs" aria-label="Categorias"><div class="tabs-in" id="tabs"></div></nav>
 
 <main class="wrap" id="menu"></main>
@@ -387,6 +390,11 @@ if (!deliveryOn()) MODE = "retirada";
 function setMode(m){ MODE = (m === "entrega" && deliveryOn()) ? "entrega" : "retirada"; try { localStorage.setItem("gabriely-mode", MODE); } catch (e) {} }
 function cartTotal(){ return CART.reduce(function(s, l){ return s + l.price * l.qty; }, 0); }
 function zones(){ return (Array.isArray(S.store.zones) ? S.store.zones : []).filter(function(z){ return z && z.name && isFinite(Number(z.fee)) && Number(z.fee) >= 0; }); }
+/* modo claro ou noturno, guardado neste navegador */
+function themeNow(){ var t = document.documentElement.dataset.theme; if (t === "light" || t === "dark") return t; try { return matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; } catch (e) { return "dark"; } }
+function themeApply(){ var dark = themeNow() === "dark"; $("themeBtn").textContent = dark ? "☀️ Modo claro" : "🌙 Modo noturno"; }
+$("themeBtn").addEventListener("click", function(){ var next = themeNow() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = next; try { localStorage.setItem("gabriely-theme", next); } catch (e) {} themeApply(); });
+themeApply();
 var ZONE = ""; try { ZONE = localStorage.getItem("gabriely-zone") || ""; } catch (e) {}
 function zoneSel(){ var l = zones(); for (var i = 0; i < l.length; i++) if (l[i].name === ZONE) return l[i]; return null; }
 function setZone(n){ ZONE = n || ""; try { localStorage.setItem("gabriely-zone", ZONE); } catch (e) {} }
