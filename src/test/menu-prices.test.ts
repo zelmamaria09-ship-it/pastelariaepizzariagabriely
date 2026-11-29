@@ -1,0 +1,21 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+const html = readFileSync('public/cardapio.html', 'utf8');
+const match = html.match(/<script type="application\/json" id="menu-state">(.*?)<\/script>/s);
+if (!match?.[1]) throw new Error('Missing menu');
+const menu = JSON.parse(match[1]) as { items: { id: string; price?: number; sizes?: { M: number; G: number }; desc: string }[] };
+const item = (id: string) => menu.items.find(i => i.id === id);
+describe('Zelma price table, November 29', () => {
+  it.each(['ps-carne','ps-catupiry','ps-frango','ps-queijo','ps-presunto'])('%s costs 13', id => expect(item(id)?.price).toBe(13));
+  it.each(['pm-carne-queijo','pm-cat-frango','pm-cat-carne','pm-frango-queijo','pm-pres-queijo','pm-carne-seca'])('%s costs 15', id => expect(item(id)?.price).toBe(15));
+  it.each(['pm-pizza','pm-pizza-frango','pd-banana','pd-goiabada','pd-bombom'])('%s costs 17', id => expect(item(id)?.price).toBe(17));
+  it.each(['pt-triplo','pt-pantaneiro'])('%s costs 19', id => expect(item(id)?.price).toBe(19));
+  it('complete pastel costs 23', () => expect(item('pc-completo')?.price).toBe(23));
+  it.each(['pz-atum','pz-calabresa','pz-frango','pz-presunto'])('%s costs 60/75', id => expect(item(id)?.sizes).toEqual({M:60,G:75}));
+  it('palmito costs 65/75, not 65/85', () => expect(item('pz-palmito')?.sizes).toEqual({M:65,G:75}));
+  it.each(['pz-portuguesa','pz-romana'])('%s costs 65/85', id => expect(item(id)?.sizes).toEqual({M:65,G:85}));
+  it.each(['pz-pantaneira','pz-estrogonofe-carne','pz-estrogonofe-frango'])('%s is available at 70/90', id => expect(item(id)?.sizes).toEqual({M:70,G:90}));
+  it.each(['pzd-banana','pzd-goiabada'])('%s remains 60/70', id => expect(item(id)?.sizes).toEqual({M:60,G:70}));
+  it.each(['cl-mocoto','cl-feijao','mp-calabresa','mp-frango','mp-presunto'])('%s remains 25', id => expect(item(id)?.price).toBe(25));
+  it('Pantaneiro has the specified fillings', () => expect(item('pt-pantaneiro')?.desc).toBe('Carne seca, banana frita e mussarela.'));
+});
