@@ -34,7 +34,7 @@ html::before,html::after{content:"";position:fixed;top:0;bottom:0;width:14px;z-i
 html::before{left:0;box-shadow:inset -2px 0 0 var(--gold),inset -3px 0 0 rgba(0,0,0,.12)}
 html::after{right:0;box-shadow:inset 2px 0 0 var(--gold),inset 3px 0 0 rgba(0,0,0,.12)}
 @media (max-width:760px){html::before,html::after{width:8px}}
-.themebtn{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));z-index:36;display:inline-flex;align-items:center;gap:6px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.themebtn{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));z-index:36;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:999px;font-size:17px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .wrap{max-width:1120px;margin:0 auto}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -55,7 +55,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .hero-stage canvas{width:100%;height:100%;display:block}
 
 /* abas */
-.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--bg);border-bottom:1px solid var(--line);margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--bg);border-bottom:1px solid var(--line);margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px));padding-inline-end:calc(56px + env(safe-area-inset-right,0px))}
 .tabs-in{display:flex;gap:8px;overflow-x:auto;padding-block:10px;scrollbar-width:none;max-width:1120px;margin:0 auto}
 .tabs-in::-webkit-scrollbar{display:none}
 .tab{white-space:nowrap;border:1px solid var(--line);background:var(--surface);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:500;text-decoration:none;color:var(--fg)}
@@ -280,7 +280,7 @@ details.sumd .sum{margin-top:6px}
 
 <div class="wrap searchrow" id="menuTop"><input id="q" type="search" placeholder="Buscar no cardápio (ex.: calabresa, pastel de carne)" aria-label="Buscar no cardápio" autocomplete="off"></div>
 
-<button class="themebtn" id="themeBtn" type="button" aria-label="Alternar entre modo claro e modo noturno"></button>
+<button class="themebtn" id="themeBtn" type="button" aria-label="Alternar entre modo claro e modo noturno"><span id="themeIcon">🌙</span></button>
 
 <nav class="tabs" aria-label="Categorias"><div class="tabs-in" id="tabs"></div></nav>
 
@@ -392,7 +392,7 @@ function cartTotal(){ return CART.reduce(function(s, l){ return s + l.price * l.
 function zones(){ return (Array.isArray(S.store.zones) ? S.store.zones : []).filter(function(z){ return z && z.name && isFinite(Number(z.fee)) && Number(z.fee) >= 0; }); }
 /* modo claro ou noturno, guardado neste navegador */
 function themeNow(){ var t = document.documentElement.dataset.theme; if (t === "light" || t === "dark") return t; try { return matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; } catch (e) { return "dark"; } }
-function themeApply(){ var dark = themeNow() === "dark"; $("themeBtn").textContent = dark ? "☀️ Modo claro" : "🌙 Modo noturno"; }
+function themeApply(){ var dark = themeNow() === "dark"; var b = $("themeBtn"); var lbl = dark ? "Mudar para modo claro" : "Mudar para modo noturno"; $("themeIcon").textContent = dark ? "☀️" : "🌙"; b.setAttribute("aria-label", lbl); b.title = lbl; }
 $("themeBtn").addEventListener("click", function(){ var next = themeNow() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = next; try { localStorage.setItem("gabriely-theme", next); } catch (e) {} themeApply(); });
 themeApply();
 var ZONE = ""; try { ZONE = localStorage.getItem("gabriely-zone") || ""; } catch (e) {}
