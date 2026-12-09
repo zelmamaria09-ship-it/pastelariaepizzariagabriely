@@ -1033,6 +1033,10 @@ function loadOrders(silent){
 function orderStatusKey(o){ return "gabriely-order-sent-" + String(o.id || o.number || (o.created_at || "")); }
 function orderIsSent(o){ try { return localStorage.getItem(orderStatusKey(o)) === "1"; } catch(e){ return false; } }
 function setOrderSent(o, sent){ try { if(sent) localStorage.setItem(orderStatusKey(o),"1"); else localStorage.removeItem(orderStatusKey(o)); } catch(e){} }
+function orderReceivedKey(o){ return "gabriely-order-received-" + String(o.id || o.number || (o.created_at || "")); }
+function orderIsReceived(o){ try { return localStorage.getItem(orderReceivedKey(o)) === "1"; } catch(e){ return false; } }
+function setOrderReceived(o){ try { localStorage.setItem(orderReceivedKey(o),"1"); } catch(e){} }
+function whatsappOrderLink(phone,message){ return "https://web.whatsapp.com/send?phone=55"+phone+"&text="+encodeURIComponent(message); }
 function tabOrders(box){
   var h = el("div", "cat-row"); h.style.padding="8px"; h.style.gap="7px";
   var hr=el("div"); hr.style.display="flex"; hr.style.alignItems="center"; hr.style.justifyContent="space-between"; hr.style.gap="8px";
@@ -1065,9 +1069,15 @@ function tabOrders(box){
     var actions=el("div");actions.style.display="flex";actions.style.gap="6px";actions.style.marginTop="auto";
     var ph=normPhone(d.phone);
     if(ph.length>=10){
-      var a=el("a","btn","Enviar mensagem");a.target="_blank";a.rel="noopener";a.href="https://web.whatsapp.com/send?phone=55"+ph+"&text="+encodeURIComponent(acceptedOrderText(d.mode));a.style.width="100%";a.style.flex="1";a.style.padding="9px 10px";a.style.fontSize="12px";a.style.fontWeight="700";a.style.textAlign="center";a.style.textDecoration="none";a.style.background="#1f7a3d";a.style.color="#fff";a.style.borderColor="#1f7a3d";
-      a.addEventListener("click",function(){setOrderSent(o,true);setTimeout(function(){if(D && ADM.tab==="pedidos")renderAdmin();},250);});
-      actions.appendChild(a);
+      if(!orderIsReceived(o)){
+        var received=el("a","btn","Pedido Recebido");received.target="_blank";received.rel="noopener";received.href=whatsappOrderLink(ph,acceptedOrderText(d.mode).split("\\n\\n")[0]);received.style.flex="1";received.style.padding="9px 8px";received.style.fontSize="12px";received.style.fontWeight="700";received.style.textAlign="center";received.style.textDecoration="none";received.style.background="#1f7a3d";received.style.color="#fff";received.style.borderColor="#1f7a3d";
+        received.addEventListener("click",function(){setOrderReceived(o);setTimeout(function(){if(D && ADM.tab==="pedidos")renderAdmin();},250);});
+        actions.appendChild(received);
+      }
+      var readyLabel=d.mode==="entrega"?"Pedido pronto para entrega":"Pedido pronto para retirada";
+      var ready=el("a","btn",readyLabel);ready.target="_blank";ready.rel="noopener";ready.href=whatsappOrderLink(ph,readyText(d.mode));ready.style.flex="1";ready.style.padding="9px 8px";ready.style.fontSize="12px";ready.style.fontWeight="700";ready.style.textAlign="center";ready.style.textDecoration="none";ready.style.background="#1f7a3d";ready.style.color="#fff";ready.style.borderColor="#1f7a3d";
+      ready.addEventListener("click",function(){setOrderSent(o,true);setTimeout(function(){if(D && ADM.tab==="pedidos")renderAdmin();},250);});
+      actions.appendChild(ready);
     } else {
       var noPhone=el("span","fine","Telefone do cliente inválido ou não informado.");actions.appendChild(noPhone);
     }
