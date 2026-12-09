@@ -749,7 +749,7 @@ function orderText(name, phone, obs, addr, pay, troco, num, mapUrl){
   if (ent) lines.push("Endereço de entrega: " + addr);
    if (ent && mapUrl) lines.push("Localização pelo Google Maps: " + mapUrl);
    
-  if (ent && zoneSel()) lines.push("Bairro: " + zoneSel().name); else if (ent && zoneOther()) lines.push("Bairro: informado no endereço (Outro Bairro)");
+  if (ent && zoneSel()) lines.push("Bairro: " + zoneSel().name);
   if (pay) lines.push("Pagamento: " + pay + (troco && /dinheiro/i.test(pay) ? " (troco para " + troco + ")" : ""));
   if (etaText()) lines.push("Previsão informada: " + etaText());
   lines.push("", "*Itens*");
