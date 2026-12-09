@@ -877,7 +877,7 @@ function openCheckout(){
     }
     modeBox.textContent = ""; modeBox.appendChild(modeControl(refresh));
     tb.textContent = ""; totalsBlock(tb);
-    var m = msg(); sum.textContent = m.replace(/\*/g, ""); send.href = "https://web.whatsapp.com/send?phone=" + waDigits() + "?text=" + encodeURIComponent(m);
+    var m = msg(); sum.textContent = m.replace(/\*/g, ""); send.href = "https://web.whatsapp.com/send?phone=" + waDigits() + "&text=" + encodeURIComponent(m);
     var d = normPhone(fp.inp.value), n = d.length >= 10 ? hGet(d).length : 0;
     hh.textContent = ""; hh.hidden = !n;
     if (n){ hh.appendChild(document.createTextNode(n + (n === 1 ? " pedido anterior" : " pedidos anteriores") + " neste número. ")); var hb = el("button", "copy", "Ver histórico"); hb.type = "button"; hb.addEventListener("click", function(){ openHistory(d); }); hh.appendChild(hb); }
@@ -901,7 +901,7 @@ function openCheckout(){
     frozen = orderText(fn.inp.value.trim(), fp.inp.value.trim(), obs.value.trim(), fa.inp.value.trim(), pay.value, troco.value.trim(), num, customerMapUrl); seqCommit(num); CART = []; persist(); refreshFab();
     toast("Pedido nº " + num + " aberto no WhatsApp. Toque em enviar lá para concluir." + (saved ? " Ele ficou guardado no histórico." : ""));
     setTimeout(function(){ closeLayer(); window.scrollTo({top:0, behavior:"smooth"}); }, 400);
-    var url = "https://web.whatsapp.com/send?phone=" + waDigits() + "?text=" + encodeURIComponent(frozen); send.href = url; send.removeAttribute("aria-disabled");
+    var url = "https://web.whatsapp.com/send?phone=" + waDigits() + "&text=" + encodeURIComponent(frozen); send.href = url; send.removeAttribute("aria-disabled");
     if (win && !win.closed) win.location.href = url; else window.location.href = url;
     });
   });
