@@ -36,3 +36,7 @@ use the editor.
 ## Order item names
 
 - Build cart and WhatsApp item labels through `fullName` and `lineLabel` from the current menu name, adding the product type for abbreviated pastel names; this keeps saved carts, repeated orders and outgoing messages consistent without changing administrator data.
+
+## Product photo rendering
+
+- Use `object-fit: contain` in product cards, admin thumbnails and enlarged photo dialogs so every photo keeps its original proportions without display cropping.

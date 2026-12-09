@@ -143,7 +143,7 @@ input[aria-invalid="true"]{border-color:var(--danger)}
 /* aviso, fotos reais e itens esgotados */
 .notice{margin:0 0 6px;padding:10px 14px;border:1px solid var(--gold);border-radius:10px;background:var(--surface);font-size:14px}
 .stagewrap{position:relative}
-.stage img.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.stage img.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .tog{position:absolute;top:8px;right:8px;z-index:2;background:rgba(0,0,0,.62);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:4px 11px;font-size:11px}
 .badge{position:absolute;top:8px;left:8px;z-index:2;background:var(--danger);color:var(--bg);border-radius:999px;padding:3px 10px;font-size:11px;font-weight:600}
 .card.is-sold .stage{opacity:.5}
@@ -170,7 +170,7 @@ input[aria-invalid="true"]{border-color:var(--danger)}
 .arow{border:1px solid var(--line);background:var(--surface);border-radius:10px;min-width:0}
 .arow.off{opacity:.65}
 .arow-h{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;padding:10px;align-items:center}
-.thumb{width:56px;height:56px;border-radius:8px;background:var(--surface-2);object-fit:cover;display:grid;place-items:center;color:var(--muted);font-weight:600}
+.thumb{width:56px;height:56px;border-radius:8px;background:var(--surface-2);object-fit:contain;display:grid;place-items:center;color:var(--muted);font-weight:600}
 .arow-n{font-weight:600;overflow-wrap:anywhere}
 .arow-p{font-size:12.5px;color:var(--muted)}
 .arow-flags{display:flex;gap:16px;flex-wrap:wrap;grid-column:1/-1;font-size:13px}
@@ -235,7 +235,7 @@ select{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--
 .tagb{position:absolute;top:8px;left:8px;z-index:2;background:#c8321e;color:#fff;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;border-radius:999px;padding:4px 10px}
 .tagb.novo{background:#1f7a46}.tagb.promo{background:#b8650a}
 img.ph{cursor:zoom-in}
-.zoomimg{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;display:block}
+.zoomimg{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:12px;display:block}
 .pixbox{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:4px 0}
 .pixkey{margin:4px 0 8px;font-weight:700;word-break:break-all;user-select:all}
 .drawer header{padding-top:10px;padding-bottom:10px}
