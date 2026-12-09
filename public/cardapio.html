@@ -981,6 +981,7 @@ function closeAdmin(){
 function discardAll(){ try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {} D = clone(S); ADM.note = "Alterações descartadas."; ADM.open = {}; renderAdmin(); }
 
 function readyText(mode){ return mode === "entrega" ? "Seu Pedido está pronto para entrega, aguarde!" : "Seu Pedido está pronto para buscar"; }
+function acceptedOrderText(){ var greet = Math.floor(nowCuiaba().min / 60) < 18 ? "Boa Tarde" : "Boa noite"; return greet + ", Seu pedido já foi aceito e está na fila de espera!"; }
 function orderDetailText(d){
   if (d && d.text) return String(d.text);
   d = d || {}; var ent = d.mode === "entrega";
@@ -1064,7 +1065,7 @@ function tabOrders(box){
     var actions=el("div");actions.style.display="flex";actions.style.gap="6px";actions.style.marginTop="auto";
     var ph=normPhone(d.phone);
     if(ph.length>=10){
-      var a=el("a","btn","Enviar mensagem");a.target="_blank";a.rel="noopener";a.href="https://web.whatsapp.com/send?phone=55"+ph+"&text="+encodeURIComponent(readyText(d.mode));a.style.width="100%";a.style.flex="1";a.style.padding="9px 10px";a.style.fontSize="12px";a.style.fontWeight="700";a.style.textAlign="center";a.style.textDecoration="none";a.style.background="#1f7a3d";a.style.color="#fff";a.style.borderColor="#1f7a3d";
+      var a=el("a","btn","Enviar mensagem");a.target="_blank";a.rel="noopener";a.href="https://web.whatsapp.com/send?phone=55"+ph+"&text="+encodeURIComponent(acceptedOrderText());a.style.width="100%";a.style.flex="1";a.style.padding="9px 10px";a.style.fontSize="12px";a.style.fontWeight="700";a.style.textAlign="center";a.style.textDecoration="none";a.style.background="#1f7a3d";a.style.color="#fff";a.style.borderColor="#1f7a3d";
       a.addEventListener("click",function(){setOrderSent(o,true);setTimeout(function(){if(D && ADM.tab==="pedidos")renderAdmin();},250);});
       actions.appendChild(a);
     } else {
