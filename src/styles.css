@@ -154,8 +154,11 @@
   }
 }
 
-/* selo "Edit with Lovable": mover para a esquerda para não cobrir o botão "Meu pedido" */
+
+
+/* Oculta completamente o widget de marca do Lovable em todas as páginas. */
 #lovable-badge {
-  right: auto !important;
-  left: 12px !important;
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
