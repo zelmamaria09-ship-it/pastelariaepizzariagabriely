@@ -420,7 +420,7 @@ function zoneSel(){ var l = zones(); for (var i = 0; i < l.length; i++) if (l[i]
 function zoneOther(){ return ZONE === "__outro__"; }
 function setZone(n){ ZONE = n || ""; try { localStorage.setItem("gabriely-zone", ZONE); } catch (e) {} }
 function minOrder(){ var m = Number(S.store.minOrder); return isFinite(m) && m > 0 ? m : 0; }
-function payOpts(){ var o = [], s = S.store; if (s.payPix !== false) o.push("Pix"); if (s.payCash !== false) o.push("Dinheiro"); if (s.payCard !== false) o.push("Cartão (na entrega/retirada)"); return o.length ? o : ["Dinheiro"]; }
+function payOpts(){ var o = [], s = S.store; if (s.payPix !== false) o.push("Pix"); if (s.payCash !== false) o.push("Dinheiro"); if (s.payCard !== false) { o.push("Cartão de Crédito"); o.push("Cartão de Débito"); } return o.length ? o : ["Dinheiro"]; }
 function etaText(){ var e = MODE === "entrega" && deliveryOn() ? S.store.etaDelivery : S.store.etaPickup; return String(e || "").trim(); }
 function feeNow(){
   if (!(MODE === "entrega" && deliveryOn() && CART.length)) return 0;
@@ -1339,7 +1339,7 @@ function tabStore(box){
   if (st.deliveryOn !== false) box.appendChild(fld("Entrega", txt(st, "etaDelivery"), "Exemplo: 40 a 50 min."));
   box.appendChild(el("h3", null, "Pagamento"));
   ["payPix", "payCash", "payCard"].forEach(function(k){ if (st[k] === undefined) st[k] = true; });
-  box.appendChild(chk("Pix", st, "payPix", renderAdmin)); box.appendChild(chk("Dinheiro (o cliente pode informar o troco)", st, "payCash")); box.appendChild(chk("Cartão (na entrega ou retirada)", st, "payCard"));
+  box.appendChild(chk("Pix", st, "payPix", renderAdmin)); box.appendChild(chk("Dinheiro (o cliente pode informar o troco)", st, "payCash")); box.appendChild(chk("Cartão de crédito ou débito", st, "payCard"));
   if (st.payPix !== false) box.appendChild(fld("Chave Pix (aparece para o cliente copiar)", txt(st, "pixKey"), "Celular, CPF/CNPJ, e-mail ou chave aleatória."));
   box.appendChild(fld("Aviso no topo da página (deixe vazio para não mostrar)", area(st, "notice", 2), "Exemplo: Hoje fechamos mais cedo, às 20h."));
   box.appendChild(el("h3", null, "Horários"));
