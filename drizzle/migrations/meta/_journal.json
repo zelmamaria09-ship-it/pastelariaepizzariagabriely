@@ -15,6 +15,13 @@
       "when": 1794692457845,
       "tag": "0001_shared_menu",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796819967621,
+      "tag": "0002_list_today_orders",
+      "breakpoints": true
     }
   ]
 }

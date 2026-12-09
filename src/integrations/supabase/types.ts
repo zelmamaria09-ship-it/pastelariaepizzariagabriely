@@ -19,6 +19,7 @@ export type Database = {
           id: number
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           id?: number
           token_hash: string
@@ -31,17 +32,18 @@ export type Database = {
       }
       menu_state: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           id: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          data: Json
+          data: NonNullable<Json>
           id?: number
           updated_at?: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           id?: number
           updated_at?: string
         }
@@ -52,17 +54,18 @@ export type Database = {
           created_at: string
           customer_name: string | null
           customer_phone: string | null
-          details: Json
+          details: NonNullable<Json>
           id: string
           mode: string | null
           number: number
           total: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_name?: string | null
           customer_phone?: string | null
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           mode?: string | null
           number?: never
@@ -72,7 +75,7 @@ export type Database = {
           created_at?: string
           customer_name?: string | null
           customer_phone?: string | null
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           mode?: string | null
           number?: never
@@ -86,6 +89,7 @@ export type Database = {
     }
     Functions: {
       create_order: { Args: { p_details: Json }; Returns: number }
+      list_today_orders: { Args: { p_token: string }; Returns: Json }
       save_menu: {
         Args: { p_data: Json; p_new_token?: string; p_token: string }
         Returns: boolean

@@ -162,3 +162,11 @@ describe("On-screen order summary", () => {
     expect(texts).toContain("Total");
   });
 });
+const readyStart = html.lastIndexOf("function readyText(");
+const readySource = html.slice(readyStart, html.indexOf("\n", readyStart));
+
+describe("Order ready message", () => {
+  const ready = (mode: string) => runInNewContext(readySource + "; readyText(m)", { m: mode });
+  it("ends with buscar on pickup", () => expect(ready("retirada")).toBe("Seu Pedido está pronto para buscar"));
+  it("says para entrega, aguarde on delivery", () => expect(ready("entrega")).toBe("Seu Pedido está pronto para entrega, aguarde!"));
+});
