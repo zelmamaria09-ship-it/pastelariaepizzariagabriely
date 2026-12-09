@@ -1075,7 +1075,7 @@ function tabOrders(box){
         received.addEventListener("click",function(){setOrderReceived(o);setTimeout(function(){if(D && ADM.tab==="pedidos")renderAdmin();},250);});
         actions.appendChild(received);
       }
-      var readyLabel=d.mode==="entrega"?"Pedido pronto para entrega":"Pedido pronto para retirada";
+      var readyLabel="Finalizado";
       var ready=el("a","btn",readyLabel);ready.target="_blank";ready.rel="noopener";ready.href=whatsappOrderLink(ph,readyText(d.mode));ready.style.flex="1";ready.style.padding="9px 8px";ready.style.fontSize="12px";ready.style.fontWeight="700";ready.style.textAlign="center";ready.style.textDecoration="none";ready.style.background="#1f7a3d";ready.style.color="#fff";ready.style.borderColor="#1f7a3d";
       ready.addEventListener("click",function(){setOrderSent(o,true);setTimeout(function(){if(D && ADM.tab==="pedidos")renderAdmin();},250);});
       actions.appendChild(ready);
