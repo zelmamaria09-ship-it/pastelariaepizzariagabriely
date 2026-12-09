@@ -992,17 +992,34 @@ function orderDetailText(d){
   L.push("Total: " + brl(d.total)); if (d.obs) L.push("", "Observações: " + d.obs);
   return L.join("\n");
 }
+function ordersCacheKey(){
+  var n=new Date(); return "gabriely-orders-cache-"+n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");
+}
+function mergeAndStoreOrders(incoming){
+  var cached=[]; try { cached=JSON.parse(localStorage.getItem(ordersCacheKey())||"[]"); } catch(e){}
+  var map={};
+  cached.concat(incoming||[]).forEach(function(o){
+    var k=String(o.id||o.number||o.created_at||""); if(k) map[k]=o;
+  });
+  var merged=Object.keys(map).map(function(k){return map[k];});
+  merged.sort(function(a,b){return new Date(b.created_at||0)-new Date(a.created_at||0);});
+  try { localStorage.setItem(ordersCacheKey(),JSON.stringify(merged)); } catch(e){}
+  return merged;
+}
 function loadOrders(silent){
   if (ADM.ordersBusy) return;
   var tok = getTok();
   if (!tok){ ADM.orders = {err:"Entre de novo com a senha para ver os pedidos."}; if (ADM.tab === "pedidos") renderAdmin(); return; }
   ADM.ordersBusy = true;
-  if (!silent) ADM.orders = "loading";
+  if (!silent) {
+    try { var cached=JSON.parse(localStorage.getItem(ordersCacheKey())||"[]"); if(cached.length) ADM.orders=cached; } catch(e){}
+    if (!Array.isArray(ADM.orders)) ADM.orders = "loading";
+  }
   fetch(DB_URL + "/rest/v1/rpc/list_today_orders", {method:"POST", headers:{"Content-Type":"application/json", apikey:DB_KEY}, body:JSON.stringify({p_token:tok})})
     .then(function(r){ return r.ok ? r.json() : null; })
     .then(function(x){
       ADM.ordersBusy = false;
-      if (Array.isArray(x)) ADM.orders = x;
+      if (Array.isArray(x)) ADM.orders = mergeAndStoreOrders(x);
       else if (!silent || !Array.isArray(ADM.orders)) ADM.orders = {err:"Não foi possível consultar os pedidos. Confira sua conexão e tente novamente."};
       if (ADM.tab === "pedidos" && D) renderAdmin();
     })
@@ -1033,26 +1050,27 @@ function tabOrders(box){
   if (ADM.orders.err){ box.appendChild(el("p", "msg bad", ADM.orders.err)); return; }
   if (!ADM.orders.length){ box.appendChild(el("p", "fine", "Nenhum pedido hoje ainda.")); return; }
   var filtered=ADM.orders.filter(function(o){var sent=orderIsSent(o);return ADM.orderFilter==="all"||(ADM.orderFilter==="sent"?sent:!sent);});
+  filtered.sort(function(a,b){return new Date(b.created_at||0)-new Date(a.created_at||0);});
   if(!filtered.length){box.appendChild(el("p","fine",ADM.orderFilter==="pending"?"Nenhum pedido pendente de informar.":"Nenhum pedido nesta seleção."));return;}
+  var cards=el("div");cards.style.display="grid";cards.style.gridTemplateColumns="repeat(auto-fill,minmax(260px,1fr))";cards.style.gap="10px";cards.style.alignItems="start";cards.style.direction="ltr";box.appendChild(cards);
   filtered.forEach(function(o){
     var d=o.details||{}, sent=orderIsSent(o), c=el("div","cat-row ord");
-    c.style.padding="8px";c.style.gap="5px";c.style.borderRadius="9px";
+    c.style.padding="10px";c.style.gap="7px";c.style.borderRadius="10px";c.style.minWidth="0";c.style.minHeight="245px";c.style.display="flex";c.style.flexDirection="column";
     var head=el("div");head.style.display="flex";head.style.justifyContent="space-between";head.style.alignItems="center";head.style.gap="8px";
     var hd=el("strong",null,"Pedido nº "+o.number);hd.style.fontSize="14px";head.appendChild(hd);
     var when=el("span","fine",fmtWhen(o.created_at));when.style.fontSize="11px";head.appendChild(when);c.appendChild(head);
     var summary=el("div","fine",(d.name||"Cliente")+(d.phone?" · "+d.phone:"")+(d.total!=null?" · "+brl(d.total):""));summary.style.fontSize="12px";c.appendChild(summary);
-    var details=el("details");var sm=el("summary",null,"Ver detalhes do pedido");sm.style.cursor="pointer";sm.style.fontSize="12px";sm.style.color="var(--muted)";details.appendChild(sm);
-    var pre=el("pre","sum ord-txt",orderDetailText(d));pre.style.fontSize="11px";pre.style.padding="7px";pre.style.margin="5px 0 0";pre.style.maxHeight="180px";details.appendChild(pre);c.appendChild(details);
-    var actions=el("div");actions.style.display="flex";actions.style.flexWrap="wrap";actions.style.gap="6px";actions.style.marginTop="3px";
+    var pre=el("pre","sum ord-txt",orderDetailText(d));pre.style.fontSize="11px";pre.style.lineHeight="1.45";pre.style.whiteSpace="pre-wrap";pre.style.overflowWrap="anywhere";pre.style.padding="8px";pre.style.margin="2px 0";pre.style.maxHeight="210px";pre.style.overflowY="auto";c.appendChild(pre);
+    var actions=el("div");actions.style.display="flex";actions.style.gap="6px";actions.style.marginTop="auto";
     var ph=normPhone(d.phone);
     if(ph.length>=10){
       var a=el("a","btn","Enviar mensagem");a.target="_blank";a.rel="noopener";a.href="https://web.whatsapp.com/send?phone=55"+ph+"&text="+encodeURIComponent(readyText(d.mode));a.style.width="100%";a.style.flex="1";a.style.padding="9px 10px";a.style.fontSize="12px";a.style.fontWeight="700";a.style.textAlign="center";a.style.textDecoration="none";a.style.background="#1f7a3d";a.style.color="#fff";a.style.borderColor="#1f7a3d";
-      a.addEventListener("click",function(){setOrderSent(o,true);});
+      a.addEventListener("click",function(){setOrderSent(o,true);setTimeout(function(){if(D && ADM.tab==="pedidos")renderAdmin();},250);});
       actions.appendChild(a);
     } else {
       var noPhone=el("span","fine","Telefone do cliente inválido ou não informado.");actions.appendChild(noPhone);
     }
-    c.appendChild(actions);box.appendChild(c);
+    c.appendChild(actions);cards.appendChild(c);
   });
 }
 
