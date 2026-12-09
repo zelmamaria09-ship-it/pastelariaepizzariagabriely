@@ -736,13 +736,14 @@ function maskPhone(v){
   else if (d.length) o = "(" + d;
   return o;
 }
-function orderText(name, phone, obs, addr, pay, troco, num){
+function orderText(name, phone, obs, addr, pay, troco, num, mapUrl){
   var ent = MODE === "entrega" && deliveryOn();
   var greet = Math.floor(nowCuiaba().min / 60) < 18 ? "Boa tarde" : "Boa noite";
   var lines = ["*" + greet + "!*", "*Novo pedido: Pastelaria e Pizzaria Gabriely*", "", "Nome: " + name, "Telefone: " + phone, "Tipo: " + (ent ? "Entrega" : "Retirada no local")];
   if (ent) lines.push("Endereço de entrega: " + addr);
    if (ent && mapUrl) lines.push("Localização pelo Google Maps: " + mapUrl);
-  if (ent && zoneSel()) lines.push("Bairro: " + zoneSel().name); else if (ent && zoneOther()) lines.push("Bairro: informado no endereço (Outro Bairro)"); else if (ent && zoneOther()) lines.push("Bairro: informado no endereço (Outro Bairro)");
+   if (ent && mapUrl) lines.push("Localização pelo Google Maps: " + mapUrl);
+  if (ent && zoneSel()) lines.push("Bairro: " + zoneSel().name); else if (ent && zoneOther()) lines.push("Bairro: informado no endereço (Outro Bairro)");
   if (pay) lines.push("Pagamento: " + pay + (troco && /dinheiro/i.test(pay) ? " (troco para " + troco + ")" : ""));
   if (etaText()) lines.push("Previsão informada: " + etaText());
   lines.push("", "*Itens*");
@@ -842,7 +843,7 @@ function openCheckout(){
 
   function ent(){ return MODE === "entrega" && deliveryOn(); }
   function validate(show){
-    var okN = fn.inp.value.trim().length >= 2, digits = fp.inp.value.replace(/\D/g, ""), okP = digits.length >= 10, okZone = !ent() || !zones().length || !!ZONE, okA = !ent() || (fa.inp.value.trim().length >= 6 && okZone), okPay = !!pay.value;
+    var okN = fn.inp.value.trim().length >= 2, digits = fp.inp.value.replace(/\D/g, ""), okP = digits.length >= 10, okZone = !ent() || !zones().length || !!(zoneSel() || zoneOther()), okA = !ent() || (fa.inp.value.trim().length >= 6 && okZone), okPay = !!pay.value;
     if (show){
       fn.inp.setAttribute("aria-invalid", okN ? "false" : "true"); fn.er.textContent = okN ? "" : "Digite seu nome.";
       fp.inp.setAttribute("aria-invalid", okP ? "false" : "true"); fp.er.textContent = okP ? "" : "Digite o telefone com DDD.";
@@ -851,7 +852,7 @@ function openCheckout(){
     }
     return okN && okP && okA && okPay;
   }
-  function msg(){ if (frozen) return frozen; return orderText(fn.inp.value.trim(), fp.inp.value.trim(), obs.value.trim(), fa.inp.value.trim(), pay.value, troco.value.trim()); }
+  function msg(){ if (frozen) return frozen; return orderText(fn.inp.value.trim(), fp.inp.value.trim(), obs.value.trim(), fa.inp.value.trim(), pay.value, troco.value.trim(), undefined, customerMapUrl); }
   function refresh(){
     if (frozen) return;
     if (fn.er.textContent || fp.er.textContent || fa.er.textContent) validate(true);
@@ -888,7 +889,7 @@ function openCheckout(){
     serverSeq(draft).then(function(srv){ var num = srv || seqPeek(); frozenNum = num;
     var saved = hAdd(d, {n:num, id:Date.now().toString(36), t:new Date().toISOString(), name:fn.inp.value.trim(), mode:ent() ? "entrega" : "retirada", address:ent() ? fa.inp.value.trim() : "", obs:obs.value.trim(), pay:pay.value, lines:clone(CART), subtotal:cartTotal(), fee:feeNow(), total:orderTotal()});
     saveLast({name:fn.inp.value.trim(), phone:d, address:fa.inp.value.trim(), pay:pay.value});
-    frozen = orderText(fn.inp.value.trim(), fp.inp.value.trim(), obs.value.trim(), fa.inp.value.trim(), pay.value, troco.value.trim(), num); seqCommit(num); CART = []; persist(); refreshFab();
+    frozen = orderText(fn.inp.value.trim(), fp.inp.value.trim(), obs.value.trim(), fa.inp.value.trim(), pay.value, troco.value.trim(), num, customerMapUrl); seqCommit(num); CART = []; persist(); refreshFab();
     toast("Pedido nº " + num + " aberto no WhatsApp. Toque em enviar lá para concluir." + (saved ? " Ele ficou guardado no histórico." : ""));
     setTimeout(function(){ closeLayer(); window.scrollTo({top:0, behavior:"smooth"}); }, 400);
     var url = "https://wa.me/" + waDigits() + "?text=" + encodeURIComponent(frozen); send.href = url; send.removeAttribute("aria-disabled");
