@@ -919,7 +919,14 @@ function openCheckout(){
 <script>
 "use strict";
 var ART = null, ASSETS = null, D = null, S0 = "", DRAFT_KEY = "gabriely-draft";
-var ADM = {tab:"itens", cat:"", open:{}, note:"", orderFilter:"pending"};
+var ADM = {tab:"itens", cat:"", open:{}, note:"", orderFilter:"pending", ordersBusy:false};
+var ORDERS_POLL = null;
+function startOrdersAutoRefresh(){
+  if (ORDERS_POLL) clearInterval(ORDERS_POLL);
+  ORDERS_POLL = setInterval(function(){
+    if (D && ADM.tab === "pedidos" && document.visibilityState !== "hidden") loadOrders(true);
+  }, 10000);
+}
 var PRESETS = [
   {k:"Pastel salgado", m:{t:"pastel", f:["#7a3b22"]}},
   {k:"Pastel doce", m:{t:"pastel", f:["#f2d86a","#a8612b"], sweet:true}},
@@ -964,8 +971,10 @@ function openAdmin(){
   } catch (e) {}
   try { if (location.hash !== "#admin") location.hash = "admin"; } catch (e) {}
   renderAdmin();
+  startOrdersAutoRefresh();
 }
 function closeAdmin(){
+  if (ORDERS_POLL){ clearInterval(ORDERS_POLL); ORDERS_POLL = null; }
   saveDraft(); $("admroot").textContent = ""; D = null;
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { try { location.hash = ""; } catch (x) {} }
 }
@@ -983,13 +992,25 @@ function orderDetailText(d){
   L.push("Total: " + brl(d.total)); if (d.obs) L.push("", "Observações: " + d.obs);
   return L.join("\n");
 }
-function loadOrders(){
-  var tok = getTok(); ADM.orders = "loading";
-  if (!tok){ ADM.orders = {err:"Entre de novo com a senha para ver os pedidos."}; renderAdmin(); return; }
+function loadOrders(silent){
+  if (ADM.ordersBusy) return;
+  var tok = getTok();
+  if (!tok){ ADM.orders = {err:"Entre de novo com a senha para ver os pedidos."}; if (ADM.tab === "pedidos") renderAdmin(); return; }
+  ADM.ordersBusy = true;
+  if (!silent) ADM.orders = "loading";
   fetch(DB_URL + "/rest/v1/rpc/list_today_orders", {method:"POST", headers:{"Content-Type":"application/json", apikey:DB_KEY}, body:JSON.stringify({p_token:tok})})
     .then(function(r){ return r.ok ? r.json() : null; })
-    .then(function(x){ ADM.orders = Array.isArray(x) ? x : {err:"Não foi possível ver os pedidos. Salve uma alteração com a senha do painel e tente de novo."}; if (ADM.tab === "pedidos") renderAdmin(); })
-    .catch(function(){ ADM.orders = {err:"Sem internet. Tente atualizar."}; if (ADM.tab === "pedidos") renderAdmin(); });
+    .then(function(x){
+      ADM.ordersBusy = false;
+      if (Array.isArray(x)) ADM.orders = x;
+      else if (!silent || !Array.isArray(ADM.orders)) ADM.orders = {err:"Não foi possível consultar os pedidos. Confira sua conexão e tente novamente."};
+      if (ADM.tab === "pedidos" && D) renderAdmin();
+    })
+    .catch(function(){
+      ADM.ordersBusy = false;
+      if (!silent || !Array.isArray(ADM.orders)) ADM.orders = {err:"Sem conexão no momento. A atualização automática tentará novamente."};
+      if (ADM.tab === "pedidos" && D) renderAdmin();
+    });
 }
 function orderStatusKey(o){ return "gabriely-order-sent-" + String(o.id || o.number || (o.created_at || "")); }
 function orderIsSent(o){ try { return localStorage.getItem(orderStatusKey(o)) === "1"; } catch(e){ return false; } }
@@ -998,7 +1019,7 @@ function tabOrders(box){
   var h = el("div", "cat-row"); h.style.padding="8px"; h.style.gap="7px";
   var hr=el("div"); hr.style.display="flex"; hr.style.alignItems="center"; hr.style.justifyContent="space-between"; hr.style.gap="8px";
   var title=el("h3",null,"Pedidos de hoje"); title.style.fontSize="17px"; title.style.margin="0"; hr.appendChild(title);
-  var upd=sbtn("Atualizar",loadOrders); upd.style.padding="6px 10px"; hr.appendChild(upd); h.appendChild(hr);
+  var auto=el("span","fine","Atualização automática a cada 10 segundos"); auto.style.fontSize="11px"; hr.appendChild(auto); h.appendChild(hr);
   var filters=el("div"); filters.style.display="flex"; filters.style.flexWrap="wrap"; filters.style.gap="6px";
   [["pending","Pendentes"],["all","Todos"],["sent","Enviados"]].forEach(function(f){
     var b=sbtn(f[1],function(){ADM.orderFilter=f[0];renderAdmin();});
