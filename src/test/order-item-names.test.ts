@@ -58,6 +58,7 @@ function message(env: Record<string, unknown> = {}): string {
       zoneSel: () => null,
       etaText: () => "",
       seqPeek: () => 7,
+      nowCuiaba: () => ({ day: 3, min: 15 * 60 }),
       brl: (v: number) => "R$" + v.toFixed(2),
       cartTotal: () => 24,
       feeNow: () => 5,
@@ -65,6 +66,10 @@ function message(env: Record<string, unknown> = {}): string {
       ...env,
     },
   ) as string;
+}
+
+function atCuiabaHour(hour: number, minute = 30) {
+  return { nowCuiaba: () => ({ day: 3, min: hour * 60 + minute }) };
 }
 
 describe("Order message", () => {
@@ -80,6 +85,27 @@ describe("Order message", () => {
     expect(text).not.toMatch(/subtotal/i);
     expect(text).toContain("Taxa de entrega: R$5.00");
     expect(text).toContain("*Total: R$29.00*");
+  });
+
+  it("sends no order number line", () => {
+    const text = message({ ...atCuiabaHour(15) });
+    expect(text).not.toMatch(/nº/);
+    expect(text).not.toMatch(/pedido n[úu]m/i);
+    expect(text).toContain("*Novo pedido: Pastelaria e Pizzaria Gabriely*");
+  });
+
+  it("opens with Boa tarde up to 17:59", () => {
+    for (const at of [[14, 0], [17, 0], [17, 59]] as const) {
+      const text = message({ ...atCuiabaHour(at[0], at[1]) });
+      expect(text.startsWith("*Boa tarde!*")).toBe(true);
+    }
+  });
+
+  it("opens with Boa noite from 18:00 on", () => {
+    for (const at of [[18, 0], [20, 0], [22, 30]] as const) {
+      const text = message({ ...atCuiabaHour(at[0], at[1]) });
+      expect(text.startsWith("*Boa noite!*")).toBe(true);
+    }
   });
 });
 

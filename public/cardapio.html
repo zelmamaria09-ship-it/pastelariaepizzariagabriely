@@ -728,7 +728,8 @@ function maskPhone(v){
 }
 function orderText(name, phone, obs, addr, pay, troco, num){
   var ent = MODE === "entrega" && deliveryOn();
-  var lines = ["*Novo pedido: Pastelaria e Pizzaria Gabriely*", "*Pedido nº " + (num || seqPeek()) + "*", "", "Nome: " + name, "Telefone: " + phone, "Tipo: " + (ent ? "Entrega" : "Retirada no local")];
+  var greet = Math.floor(nowCuiaba().min / 60) < 18 ? "Boa tarde" : "Boa noite";
+  var lines = ["*" + greet + "!*", "*Novo pedido: Pastelaria e Pizzaria Gabriely*", "", "Nome: " + name, "Telefone: " + phone, "Tipo: " + (ent ? "Entrega" : "Retirada no local")];
   if (ent) lines.push("Endereço de entrega: " + addr);
   if (ent && zoneSel()) lines.push("Bairro: " + zoneSel().name);
   if (pay) lines.push("Pagamento: " + pay + (troco && /dinheiro/i.test(pay) ? " (troco para " + troco + ")" : ""));
