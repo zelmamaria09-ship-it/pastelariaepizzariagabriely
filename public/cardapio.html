@@ -1046,12 +1046,13 @@ function tabOrders(box){
     var actions=el("div");actions.style.display="flex";actions.style.flexWrap="wrap";actions.style.gap="6px";actions.style.marginTop="3px";
     var ph=normPhone(d.phone);
     if(ph.length>=10){
-      var a=el("a","btn","Enviar mensagem");a.target="_blank";a.rel="noopener";a.href="https://web.whatsapp.com/send?phone=55"+ph+"&text="+encodeURIComponent(readyText(d.mode));a.style.width="auto";a.style.flex="1";a.style.padding="7px 10px";a.style.fontSize="12px";a.style.textAlign="center";a.style.textDecoration="none";actions.appendChild(a);
+      var a=el("a","btn","Enviar mensagem");a.target="_blank";a.rel="noopener";a.href="https://web.whatsapp.com/send?phone=55"+ph+"&text="+encodeURIComponent(readyText(d.mode));a.style.width="100%";a.style.flex="1";a.style.padding="9px 10px";a.style.fontSize="12px";a.style.fontWeight="700";a.style.textAlign="center";a.style.textDecoration="none";a.style.background="#1f7a3d";a.style.color="#fff";a.style.borderColor="#1f7a3d";
+      a.addEventListener("click",function(){setOrderSent(o,true);});
+      actions.appendChild(a);
+    } else {
+      var noPhone=el("span","fine","Telefone do cliente inválido ou não informado.");actions.appendChild(noPhone);
     }
-    var mark=sbtn(sent?"Mensagem enviada":"Ainda não enviado",function(){setOrderSent(o,!orderIsSent(o));renderAdmin();});
-    mark.style.flex="1";mark.style.padding="7px 10px";mark.style.fontSize="12px";mark.style.fontWeight="700";
-    mark.style.background=sent?"#b3261e":"#1f7a3d";mark.style.color="#fff";mark.style.borderColor=sent?"#b3261e":"#1f7a3d";
-    actions.appendChild(mark);c.appendChild(actions);box.appendChild(c);
+    c.appendChild(actions);box.appendChild(c);
   });
 }
 
