@@ -981,7 +981,8 @@ function closeAdmin(){
 function discardAll(){ try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {} D = clone(S); ADM.note = "Alterações descartadas."; ADM.open = {}; renderAdmin(); }
 
 function readyText(mode){ return mode === "entrega" ? "Seu Pedido está pronto para entrega, aguarde!" : "Seu Pedido está pronto para buscar"; }
-function acceptedOrderText(mode){ var greet = Math.floor(nowCuiaba().min / 60) < 18 ? "Boa Tarde" : "Boa noite"; var ready = mode === "entrega" ? "Seu Pedido está pronto para entrega, aguarde!" : "Seu Pedido está pronto para buscar"; return greet + ", Seu pedido já foi aceito e está na fila de espera!\n\n" + ready; }
+function receivedOrderText(){ var greet = Math.floor(nowCuiaba().min / 60) < 18 ? "Boa Tarde" : "Boa noite"; return greet + ", Seu pedido já foi aceito e está na fila de espera!"; }
+function acceptedOrderText(mode){ var ready = mode === "entrega" ? "Seu Pedido está pronto para entrega, aguarde!" : "Seu Pedido está pronto para buscar"; return receivedOrderText() + "\n\n" + ready; }
 function orderDetailText(d){
   if (d && d.text) return String(d.text);
   d = d || {}; var ent = d.mode === "entrega";
@@ -1070,7 +1071,7 @@ function tabOrders(box){
     var ph=normPhone(d.phone);
     if(ph.length>=10){
       if(!orderIsReceived(o)){
-        var received=el("a","btn","Pedido Recebido");received.target="_blank";received.rel="noopener";received.href=whatsappOrderLink(ph,acceptedOrderText(d.mode).split("\\n\\n")[0]);received.style.flex="1";received.style.padding="9px 8px";received.style.fontSize="12px";received.style.fontWeight="700";received.style.textAlign="center";received.style.textDecoration="none";received.style.background="#1f7a3d";received.style.color="#fff";received.style.borderColor="#1f7a3d";
+        var received=el("a","btn","Pedido Recebido");received.target="_blank";received.rel="noopener";received.href=whatsappOrderLink(ph,receivedOrderText());received.style.flex="1";received.style.padding="9px 8px";received.style.fontSize="12px";received.style.fontWeight="700";received.style.textAlign="center";received.style.textDecoration="none";received.style.background="#1f7a3d";received.style.color="#fff";received.style.borderColor="#1f7a3d";
         received.addEventListener("click",function(){setOrderReceived(o);setTimeout(function(){if(D && ADM.tab==="pedidos")renderAdmin();},250);});
         actions.appendChild(received);
       }
