@@ -583,7 +583,7 @@ function blockReason(){
   if (S.store.pause) return "Estamos com os pedidos pausados no momento. Tente de novo mais tarde.";
   if (S.store.blockClosed !== false){ var o = openState(); if (!o.open) return "Estamos fechados agora." + (o.when ? " Abrimos " + o.when + "." : "") + " Você pode montar o pedido e finalizá-lo no horário de funcionamento."; }
   if (MODE === "entrega" && deliveryOn()){
-    if (zones().length && !zoneSel()) return "Escolha o bairro da entrega para ver a taxa.";
+    if (zones().length && !zoneSel() && !zoneOther()) return "Escolha o bairro da entrega para ver a taxa.";
     if (minOrder() > 0 && cartTotal() < minOrder()) return "Pedido mínimo para entrega: " + brl(minOrder()) + ". Faltam " + brl(minOrder() - cartTotal()) + ".";
   }
   return "";
