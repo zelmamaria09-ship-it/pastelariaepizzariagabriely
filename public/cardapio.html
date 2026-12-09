@@ -415,10 +415,10 @@ themeApply();
 function updateThemeButtonVisibility(){ $("themeBtn").classList.toggle("is-hidden", window.scrollY > 8); }
 window.addEventListener("scroll", updateThemeButtonVisibility, { passive: true });
 updateThemeButtonVisibility();
-var ZONE = ""; try { ZONE = localStorage.getItem("gabriely-zone") || ""; } catch (e) {}
+var ZONE = "";
 function zoneSel(){ var l = zones(); for (var i = 0; i < l.length; i++) if (l[i].name === ZONE) return l[i]; return null; }
 function zoneOther(){ return ZONE === "__outro__"; }
-function setZone(n){ ZONE = n || ""; try { localStorage.setItem("gabriely-zone", ZONE); } catch (e) {} }
+function setZone(n){ ZONE = n || ""; }
 function minOrder(){ var m = Number(S.store.minOrder); return isFinite(m) && m > 0 ? m : 0; }
 function payOpts(){ var o = [], s = S.store; if (s.payPix !== false) o.push("Pix"); if (s.payCash !== false) o.push("Dinheiro"); if (s.payCard !== false) { o.push("Cartão de Crédito"); o.push("Cartão de Débito"); } return o.length ? o : ["Dinheiro"]; }
 function etaText(){ var e = MODE === "entrega" && deliveryOn() ? S.store.etaDelivery : S.store.etaPickup; return String(e || "").trim(); }
@@ -679,7 +679,7 @@ function modeControl(onChange){
     var z0 = el("option", null, "Escolha o bairro"); z0.value = ""; zs.appendChild(z0);
     zones().forEach(function(z){ var op = el("option", null, z.name + " · " + brl(z.fee)); op.value = z.name; zs.appendChild(op); });
     var otherOpt = el("option", null, "Outro Bairro · " + brl(deliveryFee())); otherOpt.value = "__outro__"; zs.appendChild(otherOpt);
-    zs.value = zoneOther() ? "__outro__" : (zoneSel() ? zoneSel().name : "");
+    zs.value = "";
     zs.addEventListener("change", function(){ setZone(zs.value); onChange(); }); zl.appendChild(zs); wrap.appendChild(zl);
   }
   var info = el("p", "fine"); info.style.marginTop = "6px";
