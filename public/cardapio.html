@@ -1005,7 +1005,7 @@ function tabOrders(box){
     var ph = normPhone(d.phone);
     if (ph.length >= 10){
       var a = el("a", "btn", "Enviar: " + readyText(d.mode)); a.target = "_blank"; a.rel = "noopener";
-      a.href = "https://web.whatsapp.com/send?phone=55" + ph + "?text=" + encodeURIComponent(readyText(d.mode)); a.style.textAlign = "center"; a.style.textDecoration = "none"; a.style.display = "block";
+      a.href = "https://web.whatsapp.com/send?phone=55" + ph + "&text=" + encodeURIComponent(readyText(d.mode)); a.style.textAlign = "center"; a.style.textDecoration = "none"; a.style.display = "block";
       c.appendChild(a);
     }
     box.appendChild(c);
