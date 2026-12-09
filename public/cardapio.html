@@ -919,7 +919,7 @@ function openCheckout(){
 <script>
 "use strict";
 var ART = null, ASSETS = null, D = null, S0 = "", DRAFT_KEY = "gabriely-draft";
-var ADM = {tab:"itens", cat:"", open:{}, note:""};
+var ADM = {tab:"itens", cat:"", open:{}, note:"", orderFilter:"pending"};
 var PRESETS = [
   {k:"Pastel salgado", m:{t:"pastel", f:["#7a3b22"]}},
   {k:"Pastel doce", m:{t:"pastel", f:["#f2d86a","#a8612b"], sweet:true}},
@@ -991,24 +991,46 @@ function loadOrders(){
     .then(function(x){ ADM.orders = Array.isArray(x) ? x : {err:"Não foi possível ver os pedidos. Salve uma alteração com a senha do painel e tente de novo."}; if (ADM.tab === "pedidos") renderAdmin(); })
     .catch(function(){ ADM.orders = {err:"Sem internet. Tente atualizar."}; if (ADM.tab === "pedidos") renderAdmin(); });
 }
+function orderStatusKey(o){ return "gabriely-order-sent-" + String(o.id || o.number || (o.created_at || "")); }
+function orderIsSent(o){ try { return localStorage.getItem(orderStatusKey(o)) === "1"; } catch(e){ return false; } }
+function setOrderSent(o, sent){ try { if(sent) localStorage.setItem(orderStatusKey(o),"1"); else localStorage.removeItem(orderStatusKey(o)); } catch(e){} }
 function tabOrders(box){
-  var h = el("div", "cat-row"); h.appendChild(el("h3", null, "Pedidos de hoje"));
-  h.appendChild(sbtn("Atualizar", loadOrders)); box.appendChild(h);
+  var h = el("div", "cat-row"); h.style.padding="8px"; h.style.gap="7px";
+  var hr=el("div"); hr.style.display="flex"; hr.style.alignItems="center"; hr.style.justifyContent="space-between"; hr.style.gap="8px";
+  var title=el("h3",null,"Pedidos de hoje"); title.style.fontSize="17px"; title.style.margin="0"; hr.appendChild(title);
+  var upd=sbtn("Atualizar",loadOrders); upd.style.padding="6px 10px"; hr.appendChild(upd); h.appendChild(hr);
+  var filters=el("div"); filters.style.display="flex"; filters.style.flexWrap="wrap"; filters.style.gap="6px";
+  [["pending","Pendentes"],["all","Todos"],["sent","Enviados"]].forEach(function(f){
+    var b=sbtn(f[1],function(){ADM.orderFilter=f[0];renderAdmin();});
+    b.style.padding="6px 10px"; b.style.fontSize="12px";
+    if(ADM.orderFilter===f[0]){b.style.background="var(--accent)";b.style.color="#fff";b.style.borderColor="var(--accent)";}
+    filters.appendChild(b);
+  });
+  h.appendChild(filters); box.appendChild(h);
   if (!ADM.orders){ loadOrders(); return; }
   if (ADM.orders === "loading"){ box.appendChild(el("p", "fine", "Carregando pedidos…")); return; }
   if (ADM.orders.err){ box.appendChild(el("p", "msg bad", ADM.orders.err)); return; }
   if (!ADM.orders.length){ box.appendChild(el("p", "fine", "Nenhum pedido hoje ainda.")); return; }
-  ADM.orders.forEach(function(o){
-    var d = o.details || {}, c = el("div", "cat-row ord");
-    c.appendChild(el("h3", null, "Pedido nº " + o.number + " · " + fmtWhen(o.created_at)));
-    c.appendChild(el("pre", "sum ord-txt", orderDetailText(d)));
-    var ph = normPhone(d.phone);
-    if (ph.length >= 10){
-      var a = el("a", "btn", "Enviar: " + readyText(d.mode)); a.target = "_blank"; a.rel = "noopener";
-      a.href = "https://web.whatsapp.com/send?phone=55" + ph + "&text=" + encodeURIComponent(readyText(d.mode)); a.style.textAlign = "center"; a.style.textDecoration = "none"; a.style.display = "block";
-      c.appendChild(a);
+  var filtered=ADM.orders.filter(function(o){var sent=orderIsSent(o);return ADM.orderFilter==="all"||(ADM.orderFilter==="sent"?sent:!sent);});
+  if(!filtered.length){box.appendChild(el("p","fine",ADM.orderFilter==="pending"?"Nenhum pedido pendente de informar.":"Nenhum pedido nesta seleção."));return;}
+  filtered.forEach(function(o){
+    var d=o.details||{}, sent=orderIsSent(o), c=el("div","cat-row ord");
+    c.style.padding="8px";c.style.gap="5px";c.style.borderRadius="9px";
+    var head=el("div");head.style.display="flex";head.style.justifyContent="space-between";head.style.alignItems="center";head.style.gap="8px";
+    var hd=el("strong",null,"Pedido nº "+o.number);hd.style.fontSize="14px";head.appendChild(hd);
+    var when=el("span","fine",fmtWhen(o.created_at));when.style.fontSize="11px";head.appendChild(when);c.appendChild(head);
+    var summary=el("div","fine",(d.name||"Cliente")+(d.phone?" · "+d.phone:"")+(d.total!=null?" · "+brl(d.total):""));summary.style.fontSize="12px";c.appendChild(summary);
+    var details=el("details");var sm=el("summary",null,"Ver detalhes do pedido");sm.style.cursor="pointer";sm.style.fontSize="12px";sm.style.color="var(--muted)";details.appendChild(sm);
+    var pre=el("pre","sum ord-txt",orderDetailText(d));pre.style.fontSize="11px";pre.style.padding="7px";pre.style.margin="5px 0 0";pre.style.maxHeight="180px";details.appendChild(pre);c.appendChild(details);
+    var actions=el("div");actions.style.display="flex";actions.style.flexWrap="wrap";actions.style.gap="6px";actions.style.marginTop="3px";
+    var ph=normPhone(d.phone);
+    if(ph.length>=10){
+      var a=el("a","btn","Enviar mensagem");a.target="_blank";a.rel="noopener";a.href="https://web.whatsapp.com/send?phone=55"+ph+"&text="+encodeURIComponent(readyText(d.mode));a.style.width="auto";a.style.flex="1";a.style.padding="7px 10px";a.style.fontSize="12px";a.style.textAlign="center";a.style.textDecoration="none";actions.appendChild(a);
     }
-    box.appendChild(c);
+    var mark=sbtn(sent?"Mensagem enviada":"Ainda não enviado",function(){setOrderSent(o,!orderIsSent(o));renderAdmin();});
+    mark.style.flex="1";mark.style.padding="7px 10px";mark.style.fontSize="12px";mark.style.fontWeight="700";
+    mark.style.background=sent?"#b3261e":"#1f7a3d";mark.style.color="#fff";mark.style.borderColor=sent?"#b3261e":"#1f7a3d";
+    actions.appendChild(mark);c.appendChild(actions);box.appendChild(c);
   });
 }
 
