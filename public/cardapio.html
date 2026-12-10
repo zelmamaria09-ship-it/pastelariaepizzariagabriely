@@ -1044,7 +1044,7 @@ function tabOrders(box){
   var title=el("h3",null,"Pedidos de hoje"); title.style.fontSize="17px"; title.style.margin="0"; hr.appendChild(title);
   var auto=el("span","fine","Atualização automática a cada 10 segundos"); auto.style.fontSize="11px"; hr.appendChild(auto); h.appendChild(hr);
   var filters=el("div"); filters.style.display="flex"; filters.style.flexWrap="wrap"; filters.style.gap="6px";
-  [["pending","Pendentes"],["all","Todos"],["sent","Enviados"]].forEach(function(f){
+  [["pending","Pendentes"],["all","Todos"],["sent","Finalizados"]].forEach(function(f){
     var b=sbtn(f[1],function(){ADM.orderFilter=f[0];renderAdmin();});
     b.style.padding="6px 10px"; b.style.fontSize="12px";
     if(ADM.orderFilter===f[0]){b.style.background="var(--accent)";b.style.color="#fff";b.style.borderColor="var(--accent)";}
