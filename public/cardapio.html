@@ -1004,21 +1004,47 @@ function orderDetailText(d){
   L.push("Total: " + brl(d.total)); if (d.obs) L.push("", "Observações: " + d.obs);
   return L.join("\n");
 }
+function ordersCacheKey(){
+  return "gabriely-orders-archive-v1";
+}
 function orderDateKey(o){
-  if(!o || !o.created_at) return "";
-  try {
-    var parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Cuiaba",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(o.created_at));
-    var p={};parts.forEach(function(x){p[x.type]=x.value;});
-    return p.year+"-"+p.month+"-"+p.day;
-  } catch(e){ return ""; }
+  var d=new Date(o && o.created_at || 0);
+  if(!isFinite(d.getTime())) return "";
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
 function todayOrderKey(){
-  return orderDateKey({created_at:new Date().toISOString()});
+  var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function readOrdersArchive(){
+  var all=[];
+  try {
+    var saved=JSON.parse(localStorage.getItem(ordersCacheKey())||"[]");
+    if(Array.isArray(saved)) all=all.concat(saved);
+    for(var i=0;i<localStorage.length;i++){
+      var key=localStorage.key(i);
+      if(key && key.indexOf("gabriely-orders-cache-")===0){
+        try { var old=JSON.parse(localStorage.getItem(key)||"[]"); if(Array.isArray(old)) all=all.concat(old); } catch(e){}
+      }
+    }
+  } catch(e){}
+  var map={};
+  all.forEach(function(o){var k=String(o.id||o.number||o.created_at||"");if(k)map[k]=o;});
+  return Object.keys(map).map(function(k){return map[k];});
 }
 function mergeAndStoreOrders(incoming){
-  var rows=Array.isArray(incoming)?incoming.slice():[];
-  rows.sort(function(a,b){return new Date(b.created_at||0)-new Date(a.created_at||0);});
-  return rows;
+  var map={};
+  readOrdersArchive().concat(incoming||[]).forEach(function(o){
+    var k=String(o.id||o.number||o.created_at||""); if(k) map[k]=o;
+  });
+  var merged=Object.keys(map).map(function(k){return map[k];});
+  merged.sort(function(a,b){return new Date(b.created_at||0)-new Date(a.created_at||0);});
+  try { localStorage.setItem(ordersCacheKey(),JSON.stringify(merged)); } catch(e){}
+  return merged;
+}
+function saveOrdersArchive(){
+  if(Array.isArray(ADM.orders)) ADM.orders=mergeAndStoreOrders(ADM.orders);
+  try { localStorage.setItem(ordersCacheKey(),JSON.stringify(readOrdersArchive())); toast("Pedidos salvos neste navegador."); }
+  catch(e){ toast("Não foi possível salvar. O armazenamento pode estar cheio."); }
 }
 function monthReportData(month,orders){
   var list=(orders||[]).filter(function(o){return orderDateKey(o).slice(0,7)===month;});
@@ -1049,13 +1075,17 @@ function loadOrders(silent){
   var tok = getTok();
   if (!tok){ ADM.orders = {err:"Entre de novo com a senha para ver os pedidos."}; if (ADM.tab === "pedidos") renderAdmin(); return; }
   ADM.ordersBusy = true;
-  if (!silent && !Array.isArray(ADM.orders)) ADM.orders = "loading";
+  if (!silent) {
+    var cached=readOrdersArchive();
+    if(cached.length) ADM.orders=cached;
+    if (!Array.isArray(ADM.orders)) ADM.orders = "loading";
+  }
   fetch(DB_URL + "/rest/v1/rpc/list_today_orders", {method:"POST", headers:{"Content-Type":"application/json", apikey:DB_KEY}, body:JSON.stringify({p_token:tok})})
     .then(function(r){ return r.ok ? r.json() : null; })
     .then(function(x){
       ADM.ordersBusy = false;
       if (Array.isArray(x)) ADM.orders = mergeAndStoreOrders(x);
-      else if (!silent || !Array.isArray(ADM.orders)) ADM.orders = {err:"Não foi possível consultar o histórico de pedidos no servidor. Confira sua conexão e tente novamente."};
+      else if (!silent || !Array.isArray(ADM.orders)) ADM.orders = {err:"Não foi possível consultar os pedidos. Confira sua conexão e tente novamente."};
       if (ADM.tab === "pedidos" && D) renderAdmin();
     })
     .catch(function(){
@@ -1064,22 +1094,12 @@ function loadOrders(silent){
       if (ADM.tab === "pedidos" && D) renderAdmin();
     });
 }
-function orderIsSent(o){ return !!(o && o.sent_at); }
-function orderIsReceived(o){ return !!(o && o.received_at); }
-function updateOrderStatus(o,status,enabled){
-  var tok=getTok();
-  if(!tok || !o || !o.id){toast("Não foi possível identificar o pedido. Atualize a lista.");return Promise.resolve(false);}
-  return fetch(DB_URL+"/rest/v1/rpc/update_order_status",{method:"POST",headers:{"Content-Type":"application/json",apikey:DB_KEY},body:JSON.stringify({p_token:tok,p_order_id:o.id,p_status:status,p_enabled:!!enabled})})
-    .then(function(r){return r.ok?r.json():null;})
-    .then(function(ok){
-      if(ok!==true){toast("Não foi possível atualizar o status no servidor.");return false;}
-      if(status==="sent") o.sent_at=enabled?new Date().toISOString():null;
-      if(status==="received") o.received_at=enabled?new Date().toISOString():null;
-      toast(status==="sent"?"Pedido finalizado e salvo para todos os dispositivos.":"Pedido recebido e salvo para todos os dispositivos.");
-      return true;
-    })
-    .catch(function(){toast("Falha de conexão ao salvar o status do pedido.");return false;});
-}
+function orderStatusKey(o){ return "gabriely-order-sent-" + String(o.id || o.number || (o.created_at || "")); }
+function orderIsSent(o){ try { return localStorage.getItem(orderStatusKey(o)) === "1"; } catch(e){ return false; } }
+function setOrderSent(o, sent){ try { if(sent) localStorage.setItem(orderStatusKey(o),"1"); else localStorage.removeItem(orderStatusKey(o)); } catch(e){} }
+function orderReceivedKey(o){ return "gabriely-order-received-" + String(o.id || o.number || (o.created_at || "")); }
+function orderIsReceived(o){ try { return localStorage.getItem(orderReceivedKey(o)) === "1"; } catch(e){ return false; } }
+function setOrderReceived(o){ try { localStorage.setItem(orderReceivedKey(o),"1"); } catch(e){} }
 function whatsappOrderLink(phone,message){ return whatsappLink("55"+String(phone||"").replace(/\D/g,""),message); }
 function tabOrders(box){
   var h = el("div", "cat-row"); h.style.padding="8px"; h.style.gap="7px";
@@ -1097,12 +1117,12 @@ function tabOrders(box){
   if (!ADM.orders){ loadOrders(); return; }
   if (ADM.orders === "loading"){ box.appendChild(el("p", "fine", "Carregando pedidos…")); return; }
   if (ADM.orders.err){ box.appendChild(el("p", "msg bad", ADM.orders.err)); return; }
-  var archive=Array.isArray(ADM.orders)?ADM.orders:[];
+  var archive=readOrdersArchive();
   var controls=el("div","adm-tools");
   var dateInput=el("input");dateInput.type="date";dateInput.value=ADM.orderDate||todayOrderKey();
   controls.appendChild(fld("Pesquisar pedidos por data",dateInput));
   dateInput.addEventListener("change",function(){ADM.orderDate=dateInput.value;renderAdmin();});
-  var refreshBtn=sbtn("↻ Atualizar pedidos",function(){loadOrders(false);});controls.appendChild(refreshBtn);
+  var saveBtn=sbtn("Salvar pedidos",saveOrdersArchive);controls.appendChild(saveBtn);
   var monthInput=el("input");monthInput.type="month";monthInput.value=ADM.reportMonth||todayOrderKey().slice(0,7);
   controls.appendChild(fld("Mês do relatório",monthInput));
   monthInput.addEventListener("change",function(){ADM.reportMonth=monthInput.value;renderAdmin();});
@@ -1114,7 +1134,7 @@ function tabOrders(box){
   stats.appendChild(el("strong",null,"Total: "+brl(report.total)));
   box.appendChild(stats);
   if (!Array.isArray(ADM.orders) || !ADM.orders.length) {
-    box.appendChild(el("p","fine","Nenhum pedido registrado no banco de dados ainda."));
+    box.appendChild(el("p","fine","Nenhum pedido arquivado neste navegador ainda. Os pedidos recebidos serão adicionados automaticamente quando o painel consultar os pedidos do dia."));
     return;
   }
   var selectedDate=ADM.orderDate||todayOrderKey();
@@ -1136,11 +1156,11 @@ function tabOrders(box){
       if(ADM.orderFilter==="pending"){
         if(!orderIsReceived(o)){
           var received=el("a","btn","Pedido Recebido");received.target="_blank";received.rel="noopener";received.href=whatsappOrderLink(ph,receivedOrderText());received.style.flex="1";received.style.padding="9px 8px";received.style.fontSize="12px";received.style.fontWeight="700";received.style.textAlign="center";received.style.textDecoration="none";received.style.background="#1f7a3d";received.style.color="#fff";received.style.borderColor="#1f7a3d";
-          received.addEventListener("click",function(){received.style.pointerEvents="none";updateOrderStatus(o,"received",true).then(function(ok){if(ok && D && ADM.tab==="pedidos")renderAdmin();else received.style.pointerEvents="";});});
+          received.addEventListener("click",function(){setOrderReceived(o);setTimeout(function(){if(D && ADM.tab==="pedidos")renderAdmin();},250);});
           actions.appendChild(received);
         }
         var ready=el("a","btn","Finalizado");ready.target="_blank";ready.rel="noopener";ready.href=whatsappOrderLink(ph,readyText(d.mode));ready.style.flex="1";ready.style.padding="9px 8px";ready.style.fontSize="12px";ready.style.fontWeight="700";ready.style.textAlign="center";ready.style.textDecoration="none";ready.style.background="#1f7a3d";ready.style.color="#fff";ready.style.borderColor="#1f7a3d";
-        ready.addEventListener("click",function(){ready.style.pointerEvents="none";updateOrderStatus(o,"sent",true).then(function(ok){if(ok && D && ADM.tab==="pedidos")renderAdmin();else ready.style.pointerEvents="";});});
+        ready.addEventListener("click",function(){setOrderSent(o,true);setTimeout(function(){if(D && ADM.tab==="pedidos")renderAdmin();},250);});
         actions.appendChild(ready);
       }
     } else {
