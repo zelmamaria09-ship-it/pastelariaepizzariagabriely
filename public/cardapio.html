@@ -644,9 +644,6 @@ function serverSeq(details){
       .then(function(r){ clearTimeout(tm); return r.ok ? r.json() : null; }).then(function(n){ n = parseInt(n, 10); return n > 0 ? n : null; }).catch(function(){ return null; });
   } catch (e) { return Promise.resolve(null); }
 }
-var SKEY = "gabriely-seq";
-function seqPeek(){ try { var n = parseInt(localStorage.getItem(SKEY) || "0", 10); return (isFinite(n) && n > 0 ? n : 0) + 1; } catch (e) { return 1; } }
-function seqCommit(n){ try { localStorage.setItem(SKEY, String(n)); } catch (e) {} }
 function fmtWhen(t){ try { return new Intl.DateTimeFormat("pt-BR", {timeZone:"America/Cuiaba", dateStyle:"short", timeStyle:"short"}).format(new Date(t)); } catch (e) { return ""; } }
 function repeatOrder(en){
   var before = CART.length, wanted = 0;
@@ -746,6 +743,7 @@ function maskPhone(v){
 function orderText(name, phone, obs, addr, pay, troco, num, mapUrl){
   var ent = MODE === "entrega" && deliveryOn();
   var lines = ["Nome: " + name, "Telefone: " + phone, "Tipo: " + (ent ? "Entrega" : "Retirada no local")];
+  if(num > 0) lines.unshift("*Pedido nº " + num + "*");
   if (ent) lines.push("Endereço de entrega: " + addr);
    if (ent && mapUrl) lines.push("Localização pelo Google Maps: " + mapUrl);
    
@@ -885,6 +883,7 @@ function openCheckout(){
   fp.inp.addEventListener("input", function(){ fp.inp.value = maskPhone(fp.inp.value); refresh(); });
   fn.inp.addEventListener("input", refresh); fa.inp.addEventListener("input", refresh); pay.addEventListener("change", refresh); troco.addEventListener("input", refresh); obs.addEventListener("input", refresh);
   send.addEventListener("click", function(e){
+    if(send.getAttribute("aria-disabled")==="true"){e.preventDefault();return;}
     if (frozen) return;
     var why = blockReason(); if (why){ e.preventDefault(); toast(why); return; }
     if (!validate(true)){ e.preventDefault(); (fn.inp.value.trim().length < 2 ? fn.inp : fp.inp.value.replace(/\D/g, "").length < 10 ? fp.inp : (ent() && fa.inp.value.trim().length < 6) ? fa.inp : pay).focus(); return; }
@@ -895,10 +894,12 @@ function openCheckout(){
     var draft = {name:fn.inp.value.trim(), phone:d, mode:ent() ? "entrega" : "retirada", address:ent() ? fa.inp.value.trim() : "", obs:obs.value.trim(), pay:pay.value, lines:clone(CART), subtotal:cartTotal(), fee:feeNow(), total:orderTotal(), troco:troco.value.trim()};
     try { draft.text = orderText(fn.inp.value.trim(), fp.inp.value.trim(), obs.value.trim(), fa.inp.value.trim(), pay.value, troco.value.trim(), 0, customerMapUrl).replace(/\*/g, ""); } catch (x) {}
     send.setAttribute("aria-disabled", "true"); toast("Gerando número do pedido…");
-    serverSeq(draft).then(function(srv){ var num = srv || seqPeek(); frozenNum = num;
+    serverSeq(draft).then(function(srv){
+    if(!srv){if(win && !win.closed)win.close();send.removeAttribute("aria-disabled");toast("Não foi possível confirmar o número do pedido. Confira sua conexão antes de tentar novamente.");return;}
+    var num = srv; frozenNum = num;
     var saved = hAdd(d, {n:num, id:Date.now().toString(36), t:new Date().toISOString(), name:fn.inp.value.trim(), mode:ent() ? "entrega" : "retirada", address:ent() ? fa.inp.value.trim() : "", obs:obs.value.trim(), pay:pay.value, lines:clone(CART), subtotal:cartTotal(), fee:feeNow(), total:orderTotal()});
     saveLast({name:fn.inp.value.trim(), phone:d, address:fa.inp.value.trim(), pay:pay.value});
-    frozen = orderText(fn.inp.value.trim(), fp.inp.value.trim(), obs.value.trim(), fa.inp.value.trim(), pay.value, troco.value.trim(), num, customerMapUrl); seqCommit(num); CART = []; persist(); refreshFab();
+    frozen = orderText(fn.inp.value.trim(), fp.inp.value.trim(), obs.value.trim(), fa.inp.value.trim(), pay.value, troco.value.trim(), num, customerMapUrl); CART = []; persist(); refreshFab();
     toast("Pedido nº " + num + " aberto no WhatsApp. Toque em enviar lá para concluir." + (saved ? " Ele ficou guardado no histórico." : ""));
     setTimeout(function(){ closeLayer(); window.scrollTo({top:0, behavior:"smooth"}); }, 400);
     var url = whatsappLink(waDigits(),frozen); send.href = url; send.removeAttribute("aria-disabled");
@@ -1008,12 +1009,14 @@ function ordersCacheKey(){
   return "gabriely-orders-archive-v1";
 }
 function orderDateKey(o){
+  if(o && o.order_date)return o.order_date;
   var d=new Date(o && o.created_at || 0);
   if(!isFinite(d.getTime())) return "";
-  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  var parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Cuiaba",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);
+  var values={};parts.forEach(function(p){values[p.type]=p.value;});return values.year+"-"+values.month+"-"+values.day;
 }
 function todayOrderKey(){
-  var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  return orderDateKey({created_at:new Date().toISOString()});
 }
 function readOrdersArchive(){
   var all=[];

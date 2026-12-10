@@ -49,15 +49,33 @@ export type Database = {
         }
         Relationships: []
       }
+      order_daily_counters: {
+        Row: {
+          last_number: number
+          order_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_number?: number
+          order_date: string
+        }
+        Update: {
+          last_number?: number
+          order_date?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           created_at: string
           customer_name: string | null
           customer_phone: string | null
+          daily_number: number | null
           details: NonNullable<Json>
           id: string
           mode: string | null
           number: number
+          order_date: string | null
           received_at: string | null
           sent_at: string | null
           total: number | null
@@ -67,10 +85,12 @@ export type Database = {
           created_at?: string
           customer_name?: string | null
           customer_phone?: string | null
+          daily_number?: number | null
           details?: NonNullable<Json>
           id?: string
           mode?: string | null
           number?: never
+          order_date?: string | null
           received_at?: string | null
           sent_at?: string | null
           total?: number | null
@@ -79,10 +99,12 @@ export type Database = {
           created_at?: string
           customer_name?: string | null
           customer_phone?: string | null
+          daily_number?: number | null
           details?: NonNullable<Json>
           id?: string
           mode?: string | null
           number?: never
+          order_date?: string | null
           received_at?: string | null
           sent_at?: string | null
           total?: number | null

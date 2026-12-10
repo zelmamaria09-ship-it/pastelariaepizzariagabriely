@@ -9,3 +9,9 @@
 - [x] Ampliar a consulta para todos os dias e criar atualização protegida por token.
 - [x] Conectar os status do painel aos dados compartilhados.
 - [x] Testar as funções e confirmar a preservação dos 13 pedidos (mesma assinatura dos dados antes e depois).
+
+# Limpeza autorizada e numeração diária
+- [x] Excluir somente os pedidos de teste autorizados.
+- [ ] Implementar contador diário seguro no fuso de Cuiabá.
+- [ ] Exibir o número diário no painel e no WhatsApp, sem contador local substituto.
+- [ ] Testar criação, concorrência e virada da data; confirmar banco limpo.

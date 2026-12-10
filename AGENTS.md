@@ -44,3 +44,4 @@ use the editor.
 ## Shared order history
 
 - Treat `list_today_orders` as the token-protected, permanent shared order history despite its legacy name; use `update_order_status` for received/sent timestamps so all devices read the same authoritative status.
+- Allocate daily numbers atomically through the orders insert trigger and private date-keyed counter; expose `daily_number` as `number` in history and return it from `create_order`, retaining the global identity only for compatibility. Never substitute browser-generated numbers after an RPC failure.
