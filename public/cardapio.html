@@ -1101,6 +1101,25 @@ function updateOrderStatus(o,status){
 }
 function setOrderSent(o){ return updateOrderStatus(o,"sent"); }
 function setOrderReceived(o){ return updateOrderStatus(o,"received"); }
+function deleteOrder(o){
+  var tok=getTok();
+  if(!tok || !o.id){toast("Atualize os pedidos e entre novamente para excluir.");return Promise.resolve(false);}
+  if(!window.confirm("Tem certeza que deseja excluir o pedido nº "+o.number+"? Esta ação não poderá ser desfeita.")) return Promise.resolve(false);
+  return fetch(DB_URL+"/rest/v1/rpc/delete_order",{method:"POST",headers:{"Content-Type":"application/json",apikey:DB_KEY},body:JSON.stringify({p_token:tok,p_order_id:o.id})})
+    .then(function(r){return r.ok?r.json():false;})
+    .then(function(ok){
+      if(ok===true){
+        ADM.orders=(Array.isArray(ADM.orders)?ADM.orders:[]).filter(function(x){return String(x.id)!==String(o.id);});
+        try{localStorage.setItem(ordersCacheKey(),JSON.stringify(ADM.orders));}catch(e){}
+        toast("Pedido nº "+o.number+" excluído.");
+        renderAdmin();
+        return true;
+      }
+      toast("Não foi possível excluir. Atualize os pedidos e tente novamente.");
+      return false;
+    })
+    .catch(function(){toast("Falha ao excluir o pedido. Verifique a conexão.");return false;});
+}
 function whatsappOrderLink(phone,message){ return whatsappLink("55"+String(phone||"").replace(/\D/g,""),message); }
 function tabOrders(box){
   var h = el("div", "cat-row"); h.style.padding="8px"; h.style.gap="7px";
@@ -1146,7 +1165,13 @@ function tabOrders(box){
   filtered.forEach(function(o){
     var d=o.details||{}, sent=orderIsSent(o), c=el("div","cat-row ord");
     c.style.padding="10px";c.style.gap="7px";c.style.borderRadius="10px";c.style.minWidth="0";c.style.minHeight="245px";c.style.display="flex";c.style.flexDirection="column";
+    c.style.position="relative";
+    var delOrder=el("button","sbtn danger","×");delOrder.type="button";delOrder.title="Excluir pedido nº "+o.number;delOrder.setAttribute("aria-label","Excluir pedido nº "+o.number);
+    delOrder.style.position="absolute";delOrder.style.top="7px";delOrder.style.right="7px";delOrder.style.width="28px";delOrder.style.height="28px";delOrder.style.padding="0";delOrder.style.borderRadius="50%";delOrder.style.fontSize="20px";delOrder.style.fontWeight="700";delOrder.style.lineHeight="1";delOrder.style.zIndex="2";
+    delOrder.addEventListener("click",function(){delOrder.disabled=true;deleteOrder(o).then(function(ok){if(!ok)delOrder.disabled=false;});});
+    c.appendChild(delOrder);
     var head=el("div");head.style.display="flex";head.style.justifyContent="space-between";head.style.alignItems="center";head.style.gap="8px";
+    head.style.paddingRight="30px";
     var hd=el("strong",null,"Pedido nº "+o.number);hd.style.fontSize="14px";head.appendChild(hd);
     var when=el("span","fine",fmtWhen(o.created_at));when.style.fontSize="11px";head.appendChild(when);c.appendChild(head);
     var summary=el("div","fine",(d.name||"Cliente")+(d.phone?" · "+d.phone:"")+(d.total!=null?" · "+brl(d.total):""));summary.style.fontSize="12px";c.appendChild(summary);
