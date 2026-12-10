@@ -983,6 +983,15 @@ function discardAll(){ try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {
 function readyText(mode){ return mode === "entrega" ? "Seu Pedido está pronto para entrega, aguarde!" : "Seu Pedido está pronto para buscar"; }
 function receivedOrderText(){ var greet = Math.floor(nowCuiaba().min / 60) < 18 ? "Boa Tarde" : "Boa noite"; return greet + ", Seu pedido já foi aceito e está na fila de espera!"; }
 function acceptedOrderText(mode){ var ready = mode === "entrega" ? "Seu Pedido está pronto para entrega, aguarde!" : "Seu Pedido está pronto para buscar"; return receivedOrderText() + "\n\n" + ready; }
+function printOrderReceipt(o){
+  var d=o.details||{}, w=window.open("","_blank","width=420,height=700");
+  if(!w){alert("Permita janelas pop-up para imprimir o pedido.");return;}
+  var safe=function(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/\x27/g,"&#39;");};
+  var content=["PASTELARIA E PIZZARIA GABRIELY","PEDIDO Nº "+(o.number||""),fmtWhen(o.created_at),"------------------------------",orderDetailText(d),"------------------------------","Obrigado pela preferência!"].join("\n");
+  w.document.open();
+  w.document.write("<!doctype html><html><head><meta charset=utf-8><title>Pedido "+safe(o.number)+"</title><style>@page{size:58mm auto;margin:2mm}*{box-sizing:border-box}html,body{width:48mm;margin:0;padding:0;background:#fff;color:#000}body{font:11px/1.35 monospace}pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}@media print{html,body{width:48mm}}</style></head><body><pre>"+safe(content)+"</pre></body></html>");
+  w.document.close(); w.focus(); setTimeout(function(){w.print();},400);
+}
 function orderDetailText(d){
   if (d && d.text) return String(d.text);
   d = d || {}; var ent = d.mode === "entrega";
@@ -1082,6 +1091,12 @@ function tabOrders(box){
       }
     } else {
       var noPhone=el("span","fine","Telefone do cliente inválido ou não informado.");actions.appendChild(noPhone);
+    }
+    if(ADM.orderFilter==="sent"){
+      var printBtn=el("button","sbtn","Imprimir");
+      printBtn.type="button";printBtn.style.flex="1";printBtn.style.fontWeight="700";
+      printBtn.addEventListener("click",function(){printOrderReceipt(o);});
+      actions.appendChild(printBtn);
     }
     c.appendChild(actions);cards.appendChild(c);
   });
