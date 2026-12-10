@@ -1093,12 +1093,11 @@ function tabOrders(box){
     } else {
       var noPhone=el("span","fine","Telefone do cliente inválido ou não informado.");actions.appendChild(noPhone);
     }
-    if(ADM.orderFilter==="sent"){
-      var printBtn=el("button","sbtn","Imprimir");
-      printBtn.type="button";printBtn.style.flex="1";printBtn.style.fontWeight="700";
-      printBtn.addEventListener("click",function(){printOrderReceipt(o);});
-      actions.appendChild(printBtn);
-    }
+    var printBtn=el("button","sbtn","🖨️");
+    printBtn.type="button";printBtn.title="Imprimir pedido";printBtn.setAttribute("aria-label","Imprimir pedido nº "+o.number);
+    printBtn.style.flex="0 0 42px";printBtn.style.width="42px";printBtn.style.minWidth="42px";printBtn.style.padding="8px 4px";printBtn.style.fontSize="20px";printBtn.style.lineHeight="1";
+    printBtn.addEventListener("click",function(){printOrderReceipt(o);});
+    actions.appendChild(printBtn);
     c.appendChild(actions);cards.appendChild(c);
   });
 }
