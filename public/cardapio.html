@@ -1106,7 +1106,17 @@ function deleteOrder(o){
   if(!tok || !o.id){toast("Atualize os pedidos e entre novamente para excluir.");return Promise.resolve(false);}
   if(!window.confirm("Tem certeza que deseja excluir o pedido nº "+o.number+"? Esta ação não poderá ser desfeita.")) return Promise.resolve(false);
   return fetch(DB_URL+"/rest/v1/rpc/delete_order",{method:"POST",headers:{"Content-Type":"application/json",apikey:DB_KEY},body:JSON.stringify({p_token:tok,p_order_id:o.id})})
-    .then(function(r){return r.ok?r.json():false;})
+    .then(function(r){
+      return r.text().then(function(body){
+        var data=null;
+        try{data=body?JSON.parse(body):null;}catch(e){data=body;}
+        if(!r.ok){
+          var detail=data&&typeof data==="object"?(data.message||data.details||data.hint||data.error||JSON.stringify(data)):String(data||("HTTP "+r.status));
+          throw new Error("Erro ao excluir (HTTP "+r.status+"): "+detail);
+        }
+        return data;
+      });
+    })
     .then(function(ok){
       if(ok===true){
         ADM.orders=(Array.isArray(ADM.orders)?ADM.orders:[]).filter(function(x){return String(x.id)!==String(o.id);});
@@ -1115,10 +1125,15 @@ function deleteOrder(o){
         renderAdmin();
         return true;
       }
-      toast("Não foi possível excluir. Atualize os pedidos e tente novamente.");
+      var detail=ok&&typeof ok==="object"?(ok.message||ok.details||JSON.stringify(ok)):String(ok);
+      toast("O banco não confirmou a exclusão: "+(detail||"resposta inesperada"));
       return false;
     })
-    .catch(function(){toast("Falha ao excluir o pedido. Verifique a conexão.");return false;});
+    .catch(function(e){
+      var detail=String(e&&e.message||e||"Falha desconhecida").slice(0,260);
+      toast(detail);
+      return false;
+    });
 }
 function whatsappOrderLink(phone,message){ return whatsappLink("55"+String(phone||"").replace(/\D/g,""),message); }
 function tabOrders(box){
