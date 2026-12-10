@@ -1016,7 +1016,20 @@ function todayOrderKey(){
   var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
 function readOrdersArchive(){
-  try { var a=JSON.parse(localStorage.getItem(ordersCacheKey())||"[]"); return Array.isArray(a)?a:[]; } catch(e){ return []; }
+  var all=[];
+  try {
+    var saved=JSON.parse(localStorage.getItem(ordersCacheKey())||"[]");
+    if(Array.isArray(saved)) all=all.concat(saved);
+    for(var i=0;i<localStorage.length;i++){
+      var key=localStorage.key(i);
+      if(key && key.indexOf("gabriely-orders-cache-")===0){
+        try { var old=JSON.parse(localStorage.getItem(key)||"[]"); if(Array.isArray(old)) all=all.concat(old); } catch(e){}
+      }
+    }
+  } catch(e){}
+  var map={};
+  all.forEach(function(o){var k=String(o.id||o.number||o.created_at||"");if(k)map[k]=o;});
+  return Object.keys(map).map(function(k){return map[k];});
 }
 function mergeAndStoreOrders(incoming){
   var map={};
