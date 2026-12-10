@@ -919,7 +919,7 @@ function openCheckout(){
 <script>
 "use strict";
 var ART = null, ASSETS = null, D = null, S0 = "", DRAFT_KEY = "gabriely-draft";
-var ADM = {tab:"itens", cat:"", open:{}, note:"", orderFilter:"pending", ordersBusy:false};
+var ADM = {tab:"itens", cat:"", open:{}, note:"", orderFilter:"pending", orderDate:"", reportMonth:"", ordersBusy:false};
 var ORDERS_POLL = null;
 function startOrdersAutoRefresh(){
   if (ORDERS_POLL) clearInterval(ORDERS_POLL);
@@ -1005,12 +1005,22 @@ function orderDetailText(d){
   return L.join("\n");
 }
 function ordersCacheKey(){
-  var n=new Date(); return "gabriely-orders-cache-"+n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");
+  return "gabriely-orders-archive-v1";
+}
+function orderDateKey(o){
+  var d=new Date(o && o.created_at || 0);
+  if(!isFinite(d.getTime())) return "";
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function todayOrderKey(){
+  var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function readOrdersArchive(){
+  try { var a=JSON.parse(localStorage.getItem(ordersCacheKey())||"[]"); return Array.isArray(a)?a:[]; } catch(e){ return []; }
 }
 function mergeAndStoreOrders(incoming){
-  var cached=[]; try { cached=JSON.parse(localStorage.getItem(ordersCacheKey())||"[]"); } catch(e){}
   var map={};
-  cached.concat(incoming||[]).forEach(function(o){
+  readOrdersArchive().concat(incoming||[]).forEach(function(o){
     var k=String(o.id||o.number||o.created_at||""); if(k) map[k]=o;
   });
   var merged=Object.keys(map).map(function(k){return map[k];});
@@ -1018,13 +1028,43 @@ function mergeAndStoreOrders(incoming){
   try { localStorage.setItem(ordersCacheKey(),JSON.stringify(merged)); } catch(e){}
   return merged;
 }
+function saveOrdersArchive(){
+  if(Array.isArray(ADM.orders)) ADM.orders=mergeAndStoreOrders(ADM.orders);
+  try { localStorage.setItem(ordersCacheKey(),JSON.stringify(readOrdersArchive())); toast("Pedidos salvos neste navegador."); }
+  catch(e){ toast("Não foi possível salvar. O armazenamento pode estar cheio."); }
+}
+function monthReportData(month,orders){
+  var list=(orders||[]).filter(function(o){return orderDateKey(o).slice(0,7)===month;});
+  var items={}, total=0;
+  list.forEach(function(o){
+    var d=o.details||{}; total+=Number(d.total)||0;
+    (d.lines||[]).forEach(function(l){
+      var name=String(l.name||"Item"); if(!items[name]) items[name]={qty:0,value:0};
+      var qty=Number(l.qty)||0, price=Number(l.price)||0;
+      items[name].qty+=qty; items[name].value+=qty*price;
+    });
+  });
+  return {orders:list,items:items,total:total};
+}
+function printMonthlyReport(month,orders){
+  var data=monthReportData(month,orders), w=window.open("","_blank","width=800,height=700");
+  if(!w){alert("Permita janelas pop-up para imprimir o relatório.");return;}
+  var safe=function(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");};
+  var rows=Object.keys(data.items).sort(function(a,b){return a.localeCompare(b,"pt-BR");}).map(function(n){
+    var x=data.items[n]; return "<tr><td>"+safe(n)+"</td><td>"+x.qty+"</td><td>"+brl(x.value)+"</td></tr>";
+  }).join("");
+  var title=month.split("-").reverse().join("/");
+  var html="<!doctype html><html><head><meta charset=utf-8><title>Relatório mensal - "+safe(title)+"</title><style>body{font:14px Arial,sans-serif;color:#222;padding:24px}h1{font-size:20px}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left}th:nth-child(n+2),td:nth-child(n+2){text-align:right}.total{font-size:18px;font-weight:bold;margin-top:20px}@media print{body{padding:0}}</style></head><body><h1>Pastelaria e Pizzaria Gabriely</h1><h2>Relatório de pedidos — "+safe(title)+"</h2><p>Pedidos no mês: "+data.orders.length+"</p><table><thead><tr><th>Item</th><th>Quantidade</th><th>Valor dos itens</th></tr></thead><tbody>"+(rows||"<tr><td colspan='3'>Nenhum item encontrado neste mês.</td></tr>")+"</tbody></table><p class='total'>Total dos pedidos no mês: "+brl(data.total)+"</p><p>Relatório gerado em "+new Date().toLocaleString("pt-BR")+"</p><script>window.onload=function(){window.print();};<\/script></body></html>";
+  w.document.open();w.document.write(html);w.document.close();
+}
 function loadOrders(silent){
   if (ADM.ordersBusy) return;
   var tok = getTok();
   if (!tok){ ADM.orders = {err:"Entre de novo com a senha para ver os pedidos."}; if (ADM.tab === "pedidos") renderAdmin(); return; }
   ADM.ordersBusy = true;
   if (!silent) {
-    try { var cached=JSON.parse(localStorage.getItem(ordersCacheKey())||"[]"); if(cached.length) ADM.orders=cached; } catch(e){}
+    var cached=readOrdersArchive();
+    if(cached.length) ADM.orders=cached;
     if (!Array.isArray(ADM.orders)) ADM.orders = "loading";
   }
   fetch(DB_URL + "/rest/v1/rpc/list_today_orders", {method:"POST", headers:{"Content-Type":"application/json", apikey:DB_KEY}, body:JSON.stringify({p_token:tok})})
@@ -1051,7 +1091,7 @@ function whatsappOrderLink(phone,message){ return whatsappLink("55"+String(phone
 function tabOrders(box){
   var h = el("div", "cat-row"); h.style.padding="8px"; h.style.gap="7px";
   var hr=el("div"); hr.style.display="flex"; hr.style.alignItems="center"; hr.style.justifyContent="space-between"; hr.style.gap="8px";
-  var title=el("h3",null,"Pedidos de hoje"); title.style.fontSize="17px"; title.style.margin="0"; hr.appendChild(title);
+  var title=el("h3",null,"Pedidos e relatórios"); title.style.fontSize="17px"; title.style.margin="0"; hr.appendChild(title);
   var auto=el("span","fine","Atualização automática a cada 10 segundos"); auto.style.fontSize="11px"; hr.appendChild(auto); h.appendChild(hr);
   var filters=el("div"); filters.style.display="flex"; filters.style.flexWrap="wrap"; filters.style.gap="6px";
   [["pending","Pendentes"],["all","Todos"],["sent","Finalizados"]].forEach(function(f){
@@ -1064,10 +1104,30 @@ function tabOrders(box){
   if (!ADM.orders){ loadOrders(); return; }
   if (ADM.orders === "loading"){ box.appendChild(el("p", "fine", "Carregando pedidos…")); return; }
   if (ADM.orders.err){ box.appendChild(el("p", "msg bad", ADM.orders.err)); return; }
-  if (!ADM.orders.length){ box.appendChild(el("p", "fine", "Nenhum pedido hoje ainda.")); return; }
-  var filtered=ADM.orders.filter(function(o){var sent=orderIsSent(o);return ADM.orderFilter==="all"||(ADM.orderFilter==="sent"?sent:!sent);});
+  var archive=readOrdersArchive();
+  var controls=el("div","adm-tools");
+  var dateInput=el("input");dateInput.type="date";dateInput.value=ADM.orderDate||todayOrderKey();
+  controls.appendChild(fld("Pesquisar pedidos por data",dateInput));
+  dateInput.addEventListener("change",function(){ADM.orderDate=dateInput.value;renderAdmin();});
+  var saveBtn=sbtn("Salvar pedidos",saveOrdersArchive);controls.appendChild(saveBtn);
+  var monthInput=el("input");monthInput.type="month";monthInput.value=ADM.reportMonth||todayOrderKey().slice(0,7);
+  controls.appendChild(fld("Mês do relatório",monthInput));
+  monthInput.addEventListener("change",function(){ADM.reportMonth=monthInput.value;renderAdmin();});
+  var reportBtn=sbtn("🖨️ Imprimir relatório do mês",function(){printMonthlyReport(monthInput.value||todayOrderKey().slice(0,7),archive);});
+  controls.appendChild(reportBtn);box.appendChild(controls);
+  var report=monthReportData(monthInput.value||todayOrderKey().slice(0,7),archive);
+  var stats=el("div","cat-row");stats.style.display="flex";stats.style.flexWrap="wrap";stats.style.justifyContent="space-between";
+  stats.appendChild(el("strong",null,"Pedidos no mês: "+report.orders.length));
+  stats.appendChild(el("strong",null,"Total: "+brl(report.total)));
+  box.appendChild(stats);
+  if (!Array.isArray(ADM.orders) || !ADM.orders.length) {
+    box.appendChild(el("p","fine","Nenhum pedido arquivado neste navegador ainda. Os pedidos recebidos serão adicionados automaticamente quando o painel consultar os pedidos do dia."));
+    return;
+  }
+  var selectedDate=ADM.orderDate||todayOrderKey();
+  var filtered=ADM.orders.filter(function(o){var sent=orderIsSent(o);return orderDateKey(o)===selectedDate && (ADM.orderFilter==="all"||(ADM.orderFilter==="sent"?sent:!sent));});
   filtered.sort(function(a,b){return new Date(b.created_at||0)-new Date(a.created_at||0);});
-  if(!filtered.length){box.appendChild(el("p","fine",ADM.orderFilter==="pending"?"Nenhum pedido pendente de informar.":"Nenhum pedido nesta seleção."));return;}
+  if(!filtered.length){box.appendChild(el("p","fine","Nenhum pedido encontrado em "+selectedDate.split("-").reverse().join("/")+" nesta seleção."));return;}
   var cards=el("div");cards.style.display="grid";cards.style.gridTemplateColumns="repeat(auto-fill,minmax(260px,1fr))";cards.style.gap="10px";cards.style.alignItems="start";cards.style.direction="ltr";box.appendChild(cards);
   filtered.forEach(function(o){
     var d=o.details||{}, sent=orderIsSent(o), c=el("div","cat-row ord");
