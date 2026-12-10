@@ -40,3 +40,7 @@ use the editor.
 ## Product photo rendering
 
 - Use `object-fit: contain` in product cards, admin thumbnails and enlarged photo dialogs so every photo keeps its original proportions without display cropping.
+
+## Shared order history
+
+- Treat `list_today_orders` as the token-protected, permanent shared order history despite its legacy name; use `update_order_status` for received/sent timestamps so all devices read the same authoritative status.

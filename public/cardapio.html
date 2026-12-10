@@ -1032,19 +1032,13 @@ function readOrdersArchive(){
   return Object.keys(map).map(function(k){return map[k];});
 }
 function mergeAndStoreOrders(incoming){
-  var map={};
-  readOrdersArchive().concat(incoming||[]).forEach(function(o){
-    var k=String(o.id||o.number||o.created_at||""); if(k) map[k]=o;
-  });
-  var merged=Object.keys(map).map(function(k){return map[k];});
+  var merged=(incoming||[]).slice();
   merged.sort(function(a,b){return new Date(b.created_at||0)-new Date(a.created_at||0);});
   try { localStorage.setItem(ordersCacheKey(),JSON.stringify(merged)); } catch(e){}
   return merged;
 }
 function saveOrdersArchive(){
-  if(Array.isArray(ADM.orders)) ADM.orders=mergeAndStoreOrders(ADM.orders);
-  try { localStorage.setItem(ordersCacheKey(),JSON.stringify(readOrdersArchive())); toast("Pedidos salvos neste navegador."); }
-  catch(e){ toast("Não foi possível salvar. O armazenamento pode estar cheio."); }
+  loadOrders();
 }
 function monthReportData(month,orders){
   var list=(orders||[]).filter(function(o){return orderDateKey(o).slice(0,7)===month;});
@@ -1076,8 +1070,6 @@ function loadOrders(silent){
   if (!tok){ ADM.orders = {err:"Entre de novo com a senha para ver os pedidos."}; if (ADM.tab === "pedidos") renderAdmin(); return; }
   ADM.ordersBusy = true;
   if (!silent) {
-    var cached=readOrdersArchive();
-    if(cached.length) ADM.orders=cached;
     if (!Array.isArray(ADM.orders)) ADM.orders = "loading";
   }
   fetch(DB_URL + "/rest/v1/rpc/list_today_orders", {method:"POST", headers:{"Content-Type":"application/json", apikey:DB_KEY}, body:JSON.stringify({p_token:tok})})
@@ -1094,12 +1086,18 @@ function loadOrders(silent){
       if (ADM.tab === "pedidos" && D) renderAdmin();
     });
 }
-function orderStatusKey(o){ return "gabriely-order-sent-" + String(o.id || o.number || (o.created_at || "")); }
-function orderIsSent(o){ try { return localStorage.getItem(orderStatusKey(o)) === "1"; } catch(e){ return false; } }
-function setOrderSent(o, sent){ try { if(sent) localStorage.setItem(orderStatusKey(o),"1"); else localStorage.removeItem(orderStatusKey(o)); } catch(e){} }
-function orderReceivedKey(o){ return "gabriely-order-received-" + String(o.id || o.number || (o.created_at || "")); }
-function orderIsReceived(o){ try { return localStorage.getItem(orderReceivedKey(o)) === "1"; } catch(e){ return false; } }
-function setOrderReceived(o){ try { localStorage.setItem(orderReceivedKey(o),"1"); } catch(e){} }
+function orderIsSent(o){ return !!o.sent_at; }
+function orderIsReceived(o){ return !!o.received_at; }
+function updateOrderStatus(o,status){
+  var tok=getTok();
+  if(!tok || !o.id){ toast("Atualize os pedidos e entre novamente para alterar o status."); return Promise.resolve(false); }
+  return fetch(DB_URL+"/rest/v1/rpc/update_order_status",{method:"POST",headers:{"Content-Type":"application/json",apikey:DB_KEY},body:JSON.stringify({p_token:tok,p_order_id:o.id,p_status:status})})
+    .then(function(r){return r.ok?r.json():false;})
+    .then(function(ok){if(ok===true){loadOrders(true);return true;}toast("O status não foi salvo. Confira sua conexão e tente novamente.");return false;})
+    .catch(function(){toast("O status não foi salvo. Confira sua conexão e tente novamente.");return false;});
+}
+function setOrderSent(o){ return updateOrderStatus(o,"sent"); }
+function setOrderReceived(o){ return updateOrderStatus(o,"received"); }
 function whatsappOrderLink(phone,message){ return whatsappLink("55"+String(phone||"").replace(/\D/g,""),message); }
 function tabOrders(box){
   var h = el("div", "cat-row"); h.style.padding="8px"; h.style.gap="7px";
@@ -1117,12 +1115,12 @@ function tabOrders(box){
   if (!ADM.orders){ loadOrders(); return; }
   if (ADM.orders === "loading"){ box.appendChild(el("p", "fine", "Carregando pedidos…")); return; }
   if (ADM.orders.err){ box.appendChild(el("p", "msg bad", ADM.orders.err)); return; }
-  var archive=readOrdersArchive();
+  var archive=Array.isArray(ADM.orders)?ADM.orders:[];
   var controls=el("div","adm-tools");
   var dateInput=el("input");dateInput.type="date";dateInput.value=ADM.orderDate||todayOrderKey();
   controls.appendChild(fld("Pesquisar pedidos por data",dateInput));
   dateInput.addEventListener("change",function(){ADM.orderDate=dateInput.value;renderAdmin();});
-  var saveBtn=sbtn("Salvar pedidos",saveOrdersArchive);controls.appendChild(saveBtn);
+  var saveBtn=sbtn("Atualizar pedidos",saveOrdersArchive);controls.appendChild(saveBtn);
   var monthInput=el("input");monthInput.type="month";monthInput.value=ADM.reportMonth||todayOrderKey().slice(0,7);
   controls.appendChild(fld("Mês do relatório",monthInput));
   monthInput.addEventListener("change",function(){ADM.reportMonth=monthInput.value;renderAdmin();});
@@ -1134,7 +1132,7 @@ function tabOrders(box){
   stats.appendChild(el("strong",null,"Total: "+brl(report.total)));
   box.appendChild(stats);
   if (!Array.isArray(ADM.orders) || !ADM.orders.length) {
-    box.appendChild(el("p","fine","Nenhum pedido arquivado neste navegador ainda. Os pedidos recebidos serão adicionados automaticamente quando o painel consultar os pedidos do dia."));
+    box.appendChild(el("p","fine","Nenhum pedido registrado ainda."));
     return;
   }
   var selectedDate=ADM.orderDate||todayOrderKey();

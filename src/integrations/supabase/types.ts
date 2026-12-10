@@ -58,6 +58,8 @@ export type Database = {
           id: string
           mode: string | null
           number: number
+          received_at: string | null
+          sent_at: string | null
           total: number | null
         }
         ComputedFields: never
@@ -69,6 +71,8 @@ export type Database = {
           id?: string
           mode?: string | null
           number?: never
+          received_at?: string | null
+          sent_at?: string | null
           total?: number | null
         }
         Update: {
@@ -79,6 +83,8 @@ export type Database = {
           id?: string
           mode?: string | null
           number?: never
+          received_at?: string | null
+          sent_at?: string | null
           total?: number | null
         }
         Relationships: []
@@ -92,6 +98,10 @@ export type Database = {
       list_today_orders: { Args: { p_token: string }; Returns: Json }
       save_menu: {
         Args: { p_data: Json; p_new_token?: string; p_token: string }
+        Returns: boolean
+      }
+      update_order_status: {
+        Args: { p_order_id: string; p_status: string; p_token: string }
         Returns: boolean
       }
     }

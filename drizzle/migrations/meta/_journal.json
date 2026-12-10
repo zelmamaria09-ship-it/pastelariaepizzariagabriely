@@ -22,6 +22,13 @@
       "when": 1796819967621,
       "tag": "0002_list_today_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796895121657,
+      "tag": "0003_permanent_shared_order_history",
+      "breakpoints": true
     }
   ]
 }
