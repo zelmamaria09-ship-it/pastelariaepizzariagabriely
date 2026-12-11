@@ -12,6 +12,6 @@
 
 # Limpeza autorizada e numeração diária
 - [x] Excluir somente os pedidos de teste autorizados.
-- [ ] Implementar contador diário seguro no fuso de Cuiabá.
-- [ ] Exibir o número diário no painel e no WhatsApp, sem contador local substituto.
-- [ ] Testar criação, concorrência e virada da data; confirmar banco limpo.
+- [x] Implementar contador diário seguro no fuso de Cuiabá.
+- [x] Exibir o número diário no painel e no WhatsApp, sem contador local substituto.
+- [x] Testar criação, concorrência (oito pedidos simultâneos) e virada da data; remover os nove pedidos de verificação e confirmar banco limpo.

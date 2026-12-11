@@ -87,11 +87,9 @@ describe("Order message", () => {
     expect(text).toContain("*Total: R$29.00*");
   });
 
-  it("sends no order number line", () => {
+  it("sends the daily order number assigned by the database", () => {
     const text = message({ ...atCuiabaHour(15) });
-    expect(text).not.toMatch(/nº/);
-    expect(text).not.toMatch(/pedido n[úu]m/i);
-    expect(text).toContain("*Novo pedido: Pastelaria e Pizzaria Gabriely*");
+    expect(text).toContain("*Pedido nº 3*");
   });
 
   it("opens with Boa tarde up to 17:59", () => {
