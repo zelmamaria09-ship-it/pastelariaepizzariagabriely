@@ -1674,7 +1674,7 @@ detectAdmin();
   });
 })();
 
-/* introdução: a logo sai do meio da tela girando e volta ao lugar dela em 3 segundos (toque para pular) */
+/* introdução: a logo sai do meio da tela girando e volta ao lugar dela em 2 segundos (toque para pular) */
 (function(){
   var logo = document.querySelector("#heroStage img");
   if (!logo || !window.requestAnimationFrame || location.hash === "#admin" || window.scrollY > 0) return;
@@ -1686,11 +1686,11 @@ detectAdmin();
   function start(){
     if (done || started) return; started = true;
     var t0 = null;
-    /* um único movimento de 3 s: parte grande do centro e gira até o lugar; o destino é medido a cada quadro */
+    /* um único movimento de 2 s: parte grande do centro e gira até o lugar; o destino é medido a cada quadro */
     function frame(now){
       if (done) return;
       if (t0 === null) t0 = now;
-      var p = Math.min(1, (now - t0) / 3000), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      var p = Math.min(1, (now - t0) / 2000), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
       var r = logo.getBoundingClientRect(); if (!r.width){ end(); return; }
       var big = Math.min(innerWidth, innerHeight) * .75 / r.width;
       var dx = (innerWidth / 2 - r.left - r.width / 2) * (1 - e), dy = (innerHeight / 2 - r.top - r.height / 2) * (1 - e);
