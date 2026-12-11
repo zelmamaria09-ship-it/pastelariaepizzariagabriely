@@ -1677,7 +1677,7 @@ detectAdmin();
 /* introdução: a logo sai do meio da tela girando e volta ao lugar dela em 3 segundos (toque para pular) */
 (function(){
   var logo = document.querySelector("#heroStage img");
-  if (!logo || !logo.animate || location.hash === "#admin" || window.scrollY > 0) return;
+  if (!logo || !window.requestAnimationFrame || location.hash === "#admin" || window.scrollY > 0) return;
   try { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
   var veil = el("div"), fly = el("img"), done = false, started = false;
   veil.setAttribute("aria-hidden", "true"); veil.style.cssText = "position:fixed;inset:0;z-index:100;background:var(--bg)";
@@ -1685,26 +1685,21 @@ detectAdmin();
   function end(){ if (done) return; done = true; veil.remove(); fly.remove(); logo.style.visibility = ""; }
   function start(){
     if (done || started) return; started = true;
-    var r = logo.getBoundingClientRect(); if (!r.width){ end(); return; }
-    var big = Math.min(innerWidth, innerHeight) * .75 / r.width;
-    fly.style.left = r.left + "px"; fly.style.top = r.top + "px"; fly.style.width = r.width + "px"; fly.style.height = r.height + "px";
-    function center(box){ return "translate(" + (innerWidth / 2 - box.left - box.width / 2) + "px," + (innerHeight / 2 - box.top - box.height / 2) + "px) "; }
-    var c = center(r);
-    fly.style.opacity = "1";
-    var a = fly.animate([
-      {transform:c + "scale(.05) rotate(0deg)"},
-      {transform:c + "scale(" + big + ") rotate(720deg)", offset:.8},
-      {transform:c + "scale(" + big + ") rotate(720deg)"}
-    ], {duration:1800, easing:"ease-out", fill:"forwards"});
-    a.onfinish = function(){
+    var t0 = null;
+    /* um único movimento de 3 s: parte grande do centro e gira até o lugar; o destino é medido a cada quadro */
+    function frame(now){
       if (done) return;
-      var h = logo.getBoundingClientRect();
-      var from = "translate(" + (innerWidth / 2 - h.left - h.width / 2) + "px," + (innerHeight / 2 - h.top - h.height / 2) + "px) scale(" + big + ") rotate(0deg)";
-      fly.style.left = h.left + "px"; fly.style.top = h.top + "px";
-      veil.animate([{opacity:1}, {opacity:0}], {duration:1200, easing:"ease-in", fill:"forwards"});
-      var b = fly.animate([{transform:from}, {transform:"translate(0,0) scale(1) rotate(360deg)"}], {duration:1200, easing:"ease-in-out", fill:"forwards"});
-      a.cancel(); b.onfinish = end;
-    };
+      if (t0 === null) t0 = now;
+      var p = Math.min(1, (now - t0) / 3000), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      var r = logo.getBoundingClientRect(); if (!r.width){ end(); return; }
+      var big = Math.min(innerWidth, innerHeight) * .75 / r.width;
+      var dx = (innerWidth / 2 - r.left - r.width / 2) * (1 - e), dy = (innerHeight / 2 - r.top - r.height / 2) * (1 - e);
+      fly.style.left = r.left + "px"; fly.style.top = r.top + "px"; fly.style.width = r.width + "px"; fly.style.height = r.height + "px";
+      fly.style.transform = "translate(" + dx + "px," + dy + "px) scale(" + (big + (1 - big) * e) + ") rotate(" + (1080 * e) + "deg)";
+      fly.style.opacity = "1"; veil.style.opacity = String(1 - e);
+      if (p < 1) requestAnimationFrame(frame); else end();
+    }
+    requestAnimationFrame(frame);
   }
   veil.addEventListener("click", end);
   logo.style.visibility = "hidden"; document.body.appendChild(veil); document.body.appendChild(fly);
