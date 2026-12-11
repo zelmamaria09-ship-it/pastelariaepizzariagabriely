@@ -403,11 +403,11 @@ function reconcileCart(){
 function persist(){ try { localStorage.setItem("gabriely-cart", JSON.stringify(CART)); } catch (e) {} }
 /* retirada ou entrega, taxa e total */
 var MODE = "retirada";
-try { var sm = localStorage.getItem("gabriely-mode"); if (sm === "entrega" || sm === "retirada") MODE = sm; } catch (e) {}
+try { localStorage.removeItem("gabriely-mode"); } catch (e) {}
 function deliveryOn(){ return S.store.deliveryOn !== false; }
 function deliveryFee(){ var f = Number(S.store.deliveryFee); return isFinite(f) && f >= 0 ? f : 5; }
 if (!deliveryOn()) MODE = "retirada";
-function setMode(m){ MODE = (m === "entrega" && deliveryOn()) ? "entrega" : "retirada"; try { localStorage.setItem("gabriely-mode", MODE); } catch (e) {} }
+function setMode(m){ MODE = (m === "entrega" && deliveryOn()) ? "entrega" : "retirada"; }
 function cartTotal(){ return CART.reduce(function(s, l){ return s + l.price * l.qty; }, 0); }
 function zones(){ return (Array.isArray(S.store.zones) ? S.store.zones : []).filter(function(z){ return z && z.name && isFinite(Number(z.fee)) && Number(z.fee) >= 0; }); }
 /* modo claro ou noturno, guardado neste navegador */
@@ -680,7 +680,7 @@ function modeControl(onChange){
     var z0 = el("option", null, "Escolha o bairro"); z0.value = ""; zs.appendChild(z0);
     zones().forEach(function(z){ var op = el("option", null, z.name + " · " + brl(z.fee)); op.value = z.name; zs.appendChild(op); });
     var otherOpt = el("option", null, "Outro Bairro · " + brl(deliveryFee())); otherOpt.value = "__outro__"; zs.appendChild(otherOpt);
-    zs.value = "";
+    zs.value = zoneSel() || zoneOther() ? ZONE : "";
     zs.addEventListener("change", function(){ setZone(zs.value); onChange(); }); zl.appendChild(zs); wrap.appendChild(zl);
   }
   var info = el("p", "fine"); info.style.marginTop = "6px";
@@ -838,14 +838,14 @@ function openCheckout(){
    });
   var lbP = el("label", null, "Forma de pagamento"); lbP.htmlFor = "pay"; var pay = el("select"); pay.id = "pay"; pay.required = true;
   var p0 = el("option", null, "Escolha"); p0.value = ""; pay.appendChild(p0); payOpts().forEach(function(o){ var op = el("option", null, o); op.value = o; pay.appendChild(op); });
-  if (li0.pay && payOpts().indexOf(li0.pay) >= 0) pay.value = li0.pay;
+  
   var payErr = el("span", "err"); lbP.appendChild(pay); lbP.appendChild(payErr); sh.appendChild(lbP);
   var lbT = el("label", null, "Troco para (opcional)"); lbT.htmlFor = "troco"; var troco = el("input"); troco.id = "troco"; troco.type = "text"; troco.inputMode = "decimal"; troco.placeholder = "Ex.: R$ 50"; lbT.appendChild(troco); sh.appendChild(lbT);
   var w2 = el("div", "two2"); sh.insertBefore(w2, lbP); w2.appendChild(lbP); w2.appendChild(lbT);
   var pixBox = el("div", "pixbox"); pixBox.hidden = true; sh.appendChild(pixBox);
   var lbO = el("label", null, "Observações (ponto, referência, sem cebola...)"); lbO.htmlFor = "obs";
   var obs = el("textarea"); obs.id = "obs"; obs.rows = 2; obs.placeholder = "Ex.: sem cebola, portão azul"; lbO.appendChild(obs); sh.appendChild(lbO);
-  var sum = el("div", "sum"), sd = el("details", "sumd"), ss = el("summary", null, "Ver mensagem que será enviada"); sd.appendChild(ss); sd.appendChild(sum); sh.appendChild(sd);
+  
   var tb = el("div", "foot"); tb.style.padding = "0"; tb.style.border = "0"; sh.appendChild(tb);
   var send = el("a", "btn", "Enviar pedido pelo WhatsApp"); send.style.textAlign = "center"; send.style.textDecoration = "none"; send.style.display = "block";
   send.target = "_blank"; send.rel = "noopener"; send.href = "#"; send.setAttribute("role", "button"); sh.appendChild(send);
@@ -884,7 +884,7 @@ function openCheckout(){
     }
     modeBox.textContent = ""; modeBox.appendChild(modeControl(refresh));
     tb.textContent = ""; totalsBlock(tb);
-    var m = msg(); sum.textContent = m.replace(/\*/g, ""); send.href = whatsappLink(waDigits(),m);
+    var m = msg(); send.href = whatsappLink(waDigits(),m);
     var d = normPhone(fp.inp.value), n = d.length >= 10 ? hGet(d).length : 0;
     hh.textContent = ""; hh.hidden = !n;
     if (n){ hh.appendChild(document.createTextNode(n + (n === 1 ? " pedido anterior" : " pedidos anteriores") + " neste número. ")); var hb = el("button", "copy", "Ver histórico"); hb.type = "button"; hb.addEventListener("click", function(){ openHistory(d); }); hh.appendChild(hb); }
@@ -907,7 +907,7 @@ function openCheckout(){
     if(!srv){if(win && !win.closed)win.close();send.removeAttribute("aria-disabled");toast("Não foi possível confirmar o número do pedido. Confira sua conexão antes de tentar novamente.");return;}
     var num = srv; frozenNum = num;
     var saved = hAdd(d, {n:num, id:Date.now().toString(36), t:new Date().toISOString(), name:fn.inp.value.trim(), mode:ent() ? "entrega" : "retirada", address:ent() ? fa.inp.value.trim() : "", obs:obs.value.trim(), pay:pay.value, lines:clone(CART), subtotal:cartTotal(), fee:feeNow(), total:orderTotal()});
-    saveLast({name:fn.inp.value.trim(), phone:d, address:fa.inp.value.trim(), pay:pay.value});
+    saveLast({name:fn.inp.value.trim(), phone:d, address:fa.inp.value.trim() || li0.address || ""});
     frozen = orderText(fn.inp.value.trim(), fp.inp.value.trim(), obs.value.trim(), fa.inp.value.trim(), pay.value, troco.value.trim(), num, customerMapUrl); CART = []; persist(); refreshFab();
     toast("Pedido nº " + num + " aberto no WhatsApp. Toque em enviar lá para concluir." + (saved ? " Ele ficou guardado no histórico." : ""));
     setTimeout(function(){ closeLayer(); window.scrollTo({top:0, behavior:"smooth"}); }, 400);
@@ -922,7 +922,7 @@ function openCheckout(){
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ toast("Mensagem copiada"); }, function(){ toast("Não foi possível copiar. Selecione o texto do resumo."); });
     else toast("Não foi possível copiar. Selecione o texto do resumo.");
   });
-  sum.tabIndex = 0; refresh(); fn.inp.focus();
+  refresh(); fn.inp.focus();
 }
 
 </script>
