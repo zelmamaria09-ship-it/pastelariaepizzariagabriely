@@ -271,6 +271,11 @@ img.ph{cursor:zoom-in}
 .sheet .btn{padding:10px 12px}
 .sheet .foot{gap:4px}
 .two2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.sheet.checkout{width:min(860px,100%);grid-template-columns:minmax(0,1fr);align-content:start}
+.checkout .col{display:grid;gap:8px;align-content:start;min-width:0}
+.checkout textarea{resize:vertical;min-height:40px}
+@media (min-width:700px){.sheet.checkout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px}.sheet.checkout>h2,.sheet.checkout>p{grid-column:1/-1}}
+@media (max-width:699px){.modal.checkout-wrap{padding:0}.sheet.checkout{width:100%;min-height:100%;margin:0;border:0;border-radius:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));gap:4px}.checkout .col{gap:4px}.checkout h2{font-size:20px}.sheet.checkout label{font-size:12px;gap:2px}.sheet.checkout input,.sheet.checkout select,.sheet.checkout textarea{padding:6px 10px}.checkout .seg button{padding:5px 6px}.sheet.checkout .btn{padding:8px 12px}.sheet.checkout .fine{font-size:11px}}
 details.sumd summary{font-size:12.5px;color:var(--muted);cursor:pointer}
 details.sumd .sum{margin-top:6px}
 </style>
@@ -852,6 +857,12 @@ function openCheckout(){
   var back = el("button", "btn ghost", "Voltar ao pedido"); back.type = "button"; back.addEventListener("click", openDrawer); sh.appendChild(back);
   var copyRow = el("p", "fine"); copyRow.textContent = "Se o WhatsApp não abrir, copie a mensagem e envie para " + fmtPhone(waDigits()) + ". ";
   var cm = el("button", "copy", "Copiar mensagem"); cm.type = "button"; copyRow.appendChild(cm); sh.appendChild(copyRow);
+  /* duas colunas no computador, uma só no celular */
+  sh.classList.add("checkout"); modal.classList.add("checkout-wrap");
+  var colA = el("div", "col"), colB = el("div", "col");
+  [w1, hh, modeBox, fa.lb, geoBtn, geoHelp].forEach(function(n){ colA.appendChild(n); });
+  [w2, pixBox, lbO, tb, send, back, copyRow].forEach(function(n){ colB.appendChild(n); });
+  sh.appendChild(colA); sh.appendChild(colB);
   modal.appendChild(sh); layer.appendChild(modal);
 
   function ent(){ return MODE === "entrega" && deliveryOn(); }
