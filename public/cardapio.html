@@ -881,9 +881,9 @@ function openCheckout(){
     if (frozen) return;
     if (fn.er.textContent || fp.er.textContent || fa.er.textContent) validate(true);
     fa.lb.hidden = !ent(); geoBtn.hidden = !ent(); geoHelp.hidden = !ent();
-     if (zoneSel()) { fa.lb.firstChild.nodeValue = "Endereço de entrega (rua e número)"; fa.inp.placeholder = "Ex.: Rua das Flores, 120"; }
-     else if (zoneOther()) { fa.lb.firstChild.nodeValue = "Endereço de entrega (bairro, rua e número)"; fa.inp.placeholder = "Ex.: Bairro Primavera, Rua das Flores, 120"; }
-     else { fa.lb.firstChild.nodeValue = "Endereço de entrega (selecione o bairro)"; fa.inp.placeholder = "Ex.: Bairro, rua e número"; }
+     if (zoneSel()) { fa.lb.firstChild.nodeValue = "Endereço de entrega (rua e número)"; fa.inp.placeholder = "Ex: Rua, Bairro e N°"; }
+     else if (zoneOther()) { fa.lb.firstChild.nodeValue = "Endereço de entrega (bairro, rua e número)"; fa.inp.placeholder = "Ex: Rua, Bairro e N°"; }
+     else { fa.lb.firstChild.nodeValue = "Endereço de entrega (selecione o bairro)"; fa.inp.placeholder = "Ex: Rua, Bairro e N°"; }
     lbT.hidden = !/dinheiro/i.test(pay.value);
     pixBox.textContent = ""; pixBox.hidden = !(pay.value === "Pix" && S.store.pixKey);
     if (!pixBox.hidden){
