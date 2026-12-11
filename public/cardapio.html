@@ -243,6 +243,9 @@ img.ph{cursor:zoom-in}
 .drawer h2{font-size:21px}
 .line{grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:0 10px;padding:8px 0}
 .line>div:first-child{grid-column:1;grid-row:1;min-width:0}
+.line .item{display:flex;align-items:center;gap:8px}
+.line .item>div{min-width:0;overflow-wrap:anywhere}
+.line .mini{width:44px;height:44px;flex:none;border-radius:8px;background:var(--surface-2);object-fit:contain}
 .line .n{font-size:14px;line-height:1.25}
 .line .s{font-size:11px}
 .line .t{grid-column:3;grid-row:1;font-size:14px}
@@ -712,7 +715,13 @@ function openDrawer(){
     if (!CART.length){ ul.appendChild(el("li", "empty", "Seu pedido está vazio. Toque em Adicionar nos itens do cardápio.")); }
     CART.forEach(function(l){
       var li = el("li", "line");
-      var nm = el("div"); nm.appendChild(el("div", "n", l.name)); nm.appendChild(el("div", "s", brl(l.price) + (l.unit ? " por unidade" : " cada")));
+      var nm = el("div", "item"), tx = el("div"), it = itemById(l.key.split("|")[0]);
+      if (it && hasPhoto(it.photo)){
+        var im = el("img", "mini"); im.alt = ""; im.src = photoSrc(it.photo);
+        im.addEventListener("error", function(){ this.remove(); });
+        nm.appendChild(im);
+      }
+      tx.appendChild(el("div", "n", l.name)); tx.appendChild(el("div", "s", brl(l.price) + (l.unit ? " por unidade" : " cada"))); nm.appendChild(tx);
       li.appendChild(nm); li.appendChild(el("div", "t", brl(l.price * l.qty)));
       var q = el("div", "qty"), m = el("button", null, "−"), v = el("span", null, String(l.qty)), p = el("button", null, "+"), rm = el("button", "rm", "×"); rm.setAttribute("aria-label", "Remover item");
       m.type = p.type = rm.type = "button"; m.setAttribute("aria-label", "Menos"); p.setAttribute("aria-label", "Mais");
