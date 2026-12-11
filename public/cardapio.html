@@ -1673,6 +1673,45 @@ detectAdmin();
     if (n >= 5){ n = 0; if (!D) requestAdmin(); }
   });
 })();
+
+/* introdução: a logo sai do meio da tela girando e volta ao lugar dela em 3 segundos (toque para pular) */
+(function(){
+  var logo = document.querySelector("#heroStage img");
+  if (!logo || !logo.animate || location.hash === "#admin" || window.scrollY > 0) return;
+  try { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
+  var veil = el("div"), fly = el("img"), done = false, started = false;
+  veil.setAttribute("aria-hidden", "true"); veil.style.cssText = "position:fixed;inset:0;z-index:100;background:var(--bg)";
+  fly.alt = ""; fly.setAttribute("aria-hidden", "true"); fly.style.cssText = "position:fixed;z-index:101;object-fit:contain;pointer-events:none;opacity:0;filter:drop-shadow(0 10px 22px rgba(0,0,0,.35))";
+  function end(){ if (done) return; done = true; veil.remove(); fly.remove(); logo.style.visibility = ""; }
+  function start(){
+    if (done || started) return; started = true;
+    var r = logo.getBoundingClientRect(); if (!r.width){ end(); return; }
+    var big = Math.min(innerWidth, innerHeight) * .75 / r.width;
+    fly.style.left = r.left + "px"; fly.style.top = r.top + "px"; fly.style.width = r.width + "px"; fly.style.height = r.height + "px";
+    function center(box){ return "translate(" + (innerWidth / 2 - box.left - box.width / 2) + "px," + (innerHeight / 2 - box.top - box.height / 2) + "px) "; }
+    var c = center(r);
+    fly.style.opacity = "1";
+    var a = fly.animate([
+      {transform:c + "scale(.05) rotate(0deg)"},
+      {transform:c + "scale(" + big + ") rotate(720deg)", offset:.8},
+      {transform:c + "scale(" + big + ") rotate(720deg)"}
+    ], {duration:1800, easing:"ease-out", fill:"forwards"});
+    a.onfinish = function(){
+      if (done) return;
+      var h = logo.getBoundingClientRect();
+      var from = "translate(" + (innerWidth / 2 - h.left - h.width / 2) + "px," + (innerHeight / 2 - h.top - h.height / 2) + "px) scale(" + big + ") rotate(0deg)";
+      fly.style.left = h.left + "px"; fly.style.top = h.top + "px";
+      veil.animate([{opacity:1}, {opacity:0}], {duration:1200, easing:"ease-in", fill:"forwards"});
+      var b = fly.animate([{transform:from}, {transform:"translate(0,0) scale(1) rotate(360deg)"}], {duration:1200, easing:"ease-in-out", fill:"forwards"});
+      a.cancel(); b.onfinish = end;
+    };
+  }
+  veil.addEventListener("click", end);
+  logo.style.visibility = "hidden"; document.body.appendChild(veil); document.body.appendChild(fly);
+  fly.onload = start; fly.onerror = end; fly.src = logo.src;
+  /* se a imagem demorar ou a animação travar, mostra o cardápio normalmente */
+  setTimeout(function(){ if (!started) end(); }, 2500); setTimeout(end, 6500);
+})();
 </script>
 
 </body></html>
