@@ -1706,7 +1706,9 @@ detectAdmin();
 /* introdução: a logo sai do meio da tela e vai para o lugar dela em 2 segundos (toque para pular) */
 (function(){
   var logo = document.querySelector("#heroStage img");
-  if (!logo || !window.requestAnimationFrame || location.hash === "#admin" || window.scrollY > 0) return;
+  var adminWasOpen = false;
+  try { adminWasOpen = sessionStorage.getItem("gabriely-admin-open") === "1"; } catch (e) {}
+  if (!logo || !window.requestAnimationFrame || location.hash === "#admin" || adminWasOpen || document.documentElement.classList.contains("admin-open") || window.scrollY > 0) return;
   try { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
   var veil = el("div"), fly = el("img"), done = false, started = false;
   veil.setAttribute("aria-hidden", "true"); veil.style.cssText = "position:fixed;inset:0;z-index:100;background:var(--bg)";
