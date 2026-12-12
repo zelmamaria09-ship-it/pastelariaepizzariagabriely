@@ -1095,7 +1095,18 @@ function readOrdersArchive(){
   return Object.keys(map).map(function(k){return map[k];});
 }
 function mergeAndStoreOrders(incoming){
-  var merged=(incoming||[]).slice();
+  var byKey={}, merged=[];
+  (Array.isArray(incoming)?incoming:[]).forEach(function(o){
+    if(!o || typeof o!=="object") return;
+    var id=o.id!=null && String(o.id)!=="" ? "id:"+String(o.id) : "";
+    var number=o.number!=null && String(o.number)!=="" ? "number:"+String(o.number)+"|date:"+orderDateKey(o) : "";
+    var key=id || number || ("created:"+String(o.created_at||"")+"|phone:"+String((o.details||{}).phone||"")+"|total:"+String((o.details||{}).total||""));
+    if(!byKey[key]){byKey[key]=o;merged.push(o);}
+    else {
+      var prev=byKey[key];
+      if(new Date(o.created_at||0)>new Date(prev.created_at||0)){byKey[key]=o;merged[merged.indexOf(prev)]=o;}
+    }
+  });
   merged.sort(function(a,b){return new Date(b.created_at||0)-new Date(a.created_at||0);});
   try { localStorage.setItem(ordersCacheKey(),JSON.stringify(merged)); } catch(e){}
   return merged;
