@@ -117,6 +117,10 @@ export type Database = {
     }
     Functions: {
       create_order: { Args: { p_details: Json }; Returns: number }
+      delete_order: {
+        Args: { p_order_id: string; p_token: string }
+        Returns: boolean
+      }
       list_today_orders: { Args: { p_token: string }; Returns: Json }
       save_menu: {
         Args: { p_data: Json; p_new_token?: string; p_token: string }

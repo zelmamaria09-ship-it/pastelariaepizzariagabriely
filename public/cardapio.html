@@ -774,7 +774,7 @@ function orderText(name, phone, obs, addr, pay, troco, num, mapUrl){
   if (pay) lines.push("Pagamento: " + pay + (troco && /dinheiro/i.test(pay) ? " (troco para " + troco + ")" : ""));
   if (etaText()) lines.push("Previsão informada: " + etaText());
   lines.push("", "*Itens*");
-  CART.forEach(function(l){ lines.push(l.qty + "x " + l.name + " = " + brl(l.price * l.qty)); });
+  CART.forEach(function(l, i){ if (i) lines.push("----"); lines.push(l.qty + "x " + l.name + " = " + brl(l.price * l.qty)); });
   if (ent) lines.push("", "Taxa de entrega: " + brl(feeNow()));
   else lines.push("");
   lines.push("*Total: " + brl(orderTotal()) + "*");
@@ -1029,7 +1029,7 @@ function orderDetailText(d){
   var L = ["Nome: " + (d.name || ""), "Telefone: " + (d.phone || ""), "Tipo: " + (ent ? "Entrega" : "Retirada no local")];
   if (ent && d.address) L.push("Endereço de entrega: " + d.address);
   if (d.pay) L.push("Pagamento: " + d.pay + (d.troco && /dinheiro/i.test(d.pay) ? " (troco para " + d.troco + ")" : ""));
-  L.push("", "Itens"); (d.lines || []).forEach(function(l){ L.push(l.qty + "x " + l.name + " = " + brl(l.price * l.qty)); });
+  L.push("", "Itens"); (d.lines || []).forEach(function(l, i){ if (i) L.push("----"); L.push(l.qty + "x " + l.name + " = " + brl(l.price * l.qty)); });
   if (ent) L.push("", "Taxa de entrega: " + brl(d.fee)); else L.push("");
   L.push("Total: " + brl(d.total)); if (d.obs) L.push("", "Observações: " + d.obs);
   return L.join("\n");

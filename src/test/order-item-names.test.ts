@@ -168,3 +168,11 @@ describe("Order ready message", () => {
   it("ends with buscar on pickup", () => expect(ready("retirada")).toBe("Seu Pedido está pronto para buscar"));
   it("says para entrega, aguarde on delivery", () => expect(ready("entrega")).toBe("Seu Pedido está pronto para entrega, aguarde!"));
 });
+
+describe("Item separator", () => {
+  it("puts ---- between items only when there is more than one", () => {
+    const two = message({ CART: [{ qty: 1, name: "A", price: 1 }, { qty: 1, name: "B", price: 2 }] });
+    expect(two).toContain("1x A = R$1.00\n----\n1x B = R$2.00");
+    expect(message()).not.toContain("----");
+  });
+});
