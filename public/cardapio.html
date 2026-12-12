@@ -158,7 +158,7 @@ input[aria-invalid="true"]{border-color:var(--danger)}
 .adm-link{font-size:13px;color:var(--gold)}
 
 /* painel administrativo */
-.adm{position:fixed;inset:0;z-index:100;width:100%;height:100vh;height:100dvh;box-sizing:border-box;overflow:hidden;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);overscroll-behavior:none}.adm-body{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}html.admin-open,body.admin-open{height:100%;overflow:hidden!important;overscroll-behavior:none!important}body.admin-open{position:fixed;width:100%;left:0;right:0}
+.adm{position:fixed;inset:0;z-index:100;width:100%;height:100vh;height:100dvh;box-sizing:border-box;overflow:hidden;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);overscroll-behavior:none;contain:layout paint}.adm-top,.adm-tabs{flex:0 0 auto}.adm-body{flex:1 1 0;min-height:0;height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-gutter:stable}html.admin-open,body.admin-open{height:100%!important;overflow:hidden!important;overscroll-behavior:none!important;overscroll-behavior-y:none!important}body.admin-open{position:fixed!important;width:100%!important;left:0;right:0}
 .adm-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line)}
 .adm-top h2{font-family:var(--font-display);font-size:22px}
 .adm-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -991,8 +991,24 @@ function uid(){ return "n" + Date.now().toString(36) + Math.random().toString(36
 function priceText(i){ return i.sizes ? "Média " + brl(i.sizes.M) + " · Grande " + brl(i.sizes.G) : brl(i.price) + (i.unit ? " por unidade" : ""); }
 
 /* abrir e fechar */
+var ADMIN_PAGE_SCROLL = 0;
+function setAdminPageLock(on){
+  var html=document.documentElement, body=document.body;
+  if(on){
+    if(!html.classList.contains("admin-open")){ ADMIN_PAGE_SCROLL=window.pageYOffset||html.scrollTop||body.scrollTop||0; }
+    html.classList.add("admin-open"); body.classList.add("admin-open");
+    body.style.top=(-ADMIN_PAGE_SCROLL)+"px";
+    try{sessionStorage.setItem("gabriely-admin-open","1");}catch(e){}
+  }else{
+    html.classList.remove("admin-open"); body.classList.remove("admin-open");
+    body.style.top="";
+    try{sessionStorage.removeItem("gabriely-admin-open");}catch(e){}
+    window.scrollTo(0,ADMIN_PAGE_SCROLL||0); ADMIN_PAGE_SCROLL=0;
+  }
+}
 function saveDraft(){ try { if (dirty()) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(D)); else sessionStorage.removeItem(DRAFT_KEY); } catch (e) {} }
 function openAdmin(){
+  setAdminPageLock(true);
   if (!openAdmin.ok){ MENU_READY.catch(function(){}).then(function(){ openAdmin.ok = true; openAdmin(); }); return; }
   D = clone(S); S0 = JSON.stringify(S); ADM.note = "";
   try {
@@ -1006,6 +1022,7 @@ function openAdmin(){
   startOrdersAutoRefresh();
 }
 function closeAdmin(){
+  setAdminPageLock(false);
   if (ORDERS_POLL){ clearInterval(ORDERS_POLL); ORDERS_POLL = null; }
   saveDraft(); $("admroot").textContent = ""; D = null;
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { try { location.hash = ""; } catch (x) {} }
@@ -1471,6 +1488,7 @@ function isUnlocked(){ try { return Date.now() < Number(sessionStorage.getItem(A
 function setUnlocked(on){ try { if (on) sessionStorage.setItem(ADM_KEY, String(Date.now() + 30 * 60 * 1000)); else sessionStorage.removeItem(ADM_KEY); } catch (e) {} }
 function requestAdmin(){ if (!hasPass() || isUnlocked()) openAdmin(); else showLogin(); }
 function showLogin(){
+  setAdminPageLock(true);
   var root = $("admroot"); root.textContent = "";
   var ov = el("div", "adm"); ov.style.alignItems = "center"; ov.style.justifyContent = "center"; ov.style.padding = "16px";
   var sh = el("form", "sheet"); sh.noValidate = true; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-label", "Entrar na administração");
@@ -1481,7 +1499,7 @@ function showLogin(){
   var er = el("span", "err"); er.setAttribute("role", "alert"); lb.appendChild(er); sh.appendChild(lb);
   var go = el("button", "btn", "Entrar"); go.type = "submit"; sh.appendChild(go);
   var cancel = el("button", "btn ghost", "Cancelar"); cancel.type = "button";
-  cancel.addEventListener("click", function(){ root.textContent = ""; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }); sh.appendChild(cancel);
+  cancel.addEventListener("click", function(){ root.textContent = ""; setAdminPageLock(false); try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }); sh.appendChild(cancel);
   ov.appendChild(sh); root.appendChild(ov); inp.focus();
   sh.addEventListener("submit", function(e){
     e.preventDefault();
