@@ -723,25 +723,8 @@ function modeControl(onChange){
 }
 
 function openPhoto(it){
-  closeLayer();
   var photoScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
-  photoPageLock = {
-    y: photoScrollY,
-    position: document.body.style.position,
-    top: document.body.style.top,
-    left: document.body.style.left,
-    right: document.body.style.right,
-    width: document.body.style.width,
-    overflow: document.body.style.overflow
-  };
-  document.documentElement.classList.add(\"photo-open\");
-  document.body.classList.add(\"photo-open\");
-  document.body.style.position = \"fixed\";
-  document.body.style.top = (-photoScrollY) + \"px\";
-  document.body.style.left = \"0\";
-  document.body.style.right = \"0\";
-  document.body.style.width = \"100%\";
-  document.body.style.overflow = \"hidden\";
+  closeLayer();
   openLayer();
   var scrim = el("div", "scrim"); scrim.addEventListener("click", closeLayer); layer.appendChild(scrim);
   var modal = el("div", "modal"); modal.addEventListener("mousedown", function(e){ if (e.target === modal) closeLayer(); });
