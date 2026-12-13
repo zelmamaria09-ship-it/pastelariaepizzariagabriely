@@ -719,6 +719,7 @@ function modeControl(onChange){
 }
 
 function openPhoto(it){
+  var photoScrollY = window.scrollY || document.documentElement.scrollTop || 0;
   closeLayer(); openLayer();
   var scrim = el("div", "scrim"); scrim.addEventListener("click", closeLayer); layer.appendChild(scrim);
   var modal = el("div", "modal"); modal.addEventListener("mousedown", function(e){ if (e.target === modal) closeLayer(); });
@@ -729,7 +730,9 @@ function openPhoto(it){
   var price = it.sizes ? "Média " + brl(it.sizes.M) + " · Grande " + brl(it.sizes.G) : brl(it.price) + (it.unit ? " / un." : "");
   var pe = el("p", null, price); pe.style.fontWeight = "700"; sh.appendChild(pe);
   var cl = el("button", "btn", "Fechar"); cl.type = "button"; cl.addEventListener("click", closeLayer); sh.appendChild(cl);
-  modal.appendChild(sh); layer.appendChild(modal); cl.focus();
+  modal.appendChild(sh); layer.appendChild(modal);
+  try { cl.focus({preventScroll:true}); } catch (e) { cl.focus(); }
+  window.scrollTo(0, photoScrollY);
 }
 function openDrawer(){
   closeLayer(); openLayer(); setDrawerPageLock(true);
