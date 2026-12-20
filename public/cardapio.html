@@ -1318,23 +1318,27 @@ function renderAdmin(){
   if (ADM.note) inn.appendChild(el("p", "msg ok", ADM.note));
   if (ADM.tab === "itens") tabItems(inn); else if (ADM.tab === "cats") tabCats(inn); else if (ADM.tab === "pedidos") tabOrders(inn); else tabStore(inn);
   ov.appendChild(body); root.appendChild(ov); body.scrollTop = sc;
-  if (ADM.newItem) newItemModal(root);
+  if (ADM.newItem || ADM.editItem) newItemModal(root);
   refreshBar();
 }
 function newItemModal(root){
-  var it = ADM.newItem;
+  var isNew = !!ADM.newItem;
+  var it = isNew ? ADM.newItem : ADM.editItem;
+  if (!it) return;
   var wrap = el("div", "nim"); wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-label", "Cadastrar novo item");
   var box = el("div", "nim-box");
-  var hd = el("div", "nim-h"); hd.appendChild(el("h3", null, "Cadastrar novo item"));
-  var cancel = function(){ ADM.newItem = null; ADM.nimSc = 0; renderAdmin(); };
+  var hd = el("div", "nim-h"); hd.appendChild(el("h3", null, isNew ? "Cadastrar novo item" : "Editar item"));
+  var cancel = function(){ ADM.newItem = null; ADM.editItem = null; ADM.nimSc = 0; renderAdmin(); };
   var x = sbtn("✕", cancel); x.setAttribute("aria-label", "Fechar cadastro"); hd.appendChild(x); box.appendChild(hd);
-  box.appendChild(editor(it, true));
+  box.appendChild(editor(it, isNew));
   var ft = el("div", "nim-f"); var err = el("p", "msg bad"); ft.appendChild(err);
   ft.appendChild(sbtn("Cancelar", cancel));
-  var add = el("button", "btn", "Adicionar ao cardápio"); add.type = "button";
+  var add = el("button", "btn", isNew ? "Adicionar ao cardápio" : "Salvar edição"); add.type = "button";
   add.addEventListener("click", function(){
     if (!String(it.name || "").trim() || it.name === "Novo item"){ err.textContent = "Escreva o nome do item."; return; }
-    D.items.push(it); ADM.newItem = null; ADM.nimSc = 0; ADM.cat = it.cat; ADM.note = "Item “" + it.name + "” adicionado. Toque em Salvar alterações para publicar.";
+    ADM.note = isNew ? "Item “" + it.name + "” adicionado. Toque em Salvar alterações para publicar." : "Item “" + it.name + "” atualizado. Toque em Salvar alterações para publicar.";
+    if (isNew) D.items.push(it);
+    ADM.newItem = null; ADM.editItem = null; ADM.nimSc = 0; ADM.cat = it.cat;
     renderAdmin();
   });
   ft.appendChild(add); box.appendChild(ft); wrap.appendChild(box);
@@ -1381,10 +1385,9 @@ function itemRow(i){
   else h.appendChild(el("div", "thumb", (i.name || "?").charAt(0).toUpperCase()));
   var info = el("div"); info.appendChild(el("div", "arow-n", i.name || "(sem nome)")); info.appendChild(el("div", "arow-p", priceText(i)));
   h.appendChild(info);
-  h.appendChild(sbtn(ADM.open[i.id] ? "Fechar" : "Editar", function(){ ADM.open[i.id] = !ADM.open[i.id]; renderAdmin(); }));
+  h.appendChild(sbtn("Editar", function(){ ADM.editItem = i; ADM.newItem = null; ADM.nimSc = 0; renderAdmin(); }));
   var fl = el("div", "arow-flags"); fl.appendChild(chk("Esgotado", i, "soldOut")); fl.appendChild(chk("Oculto no cardápio", i, "hidden", renderAdmin));
   h.appendChild(fl); r.appendChild(h);
-  if (ADM.open[i.id]) r.appendChild(editor(i));
   return r;
 }
 function moveItem(i, dir){
