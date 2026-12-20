@@ -1325,7 +1325,7 @@ function newItemModal(root){
   var isNew = !!ADM.newItem;
   var it = isNew ? ADM.newItem : ADM.editItem;
   if (!it) return;
-  var wrap = el("div", "nim"); wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-label", "Cadastrar novo item");
+  var wrap = el("div", "nim"); wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-label", isNew ? "Cadastrar novo item" : "Editar item");
   var box = el("div", "nim-box");
   var hd = el("div", "nim-h"); hd.appendChild(el("h3", null, isNew ? "Cadastrar novo item" : "Editar item"));
   var cancel = function(){ ADM.newItem = null; ADM.editItem = null; ADM.nimSc = 0; renderAdmin(); };
@@ -1439,7 +1439,7 @@ function editor(i, isNew){
   ac.appendChild(sbtn("Subir na lista", function(){ moveItem(i, -1); })); ac.appendChild(sbtn("Descer na lista", function(){ moveItem(i, 1); }));
   var del = sbtn("Excluir item", function(){
     if (!del._armed){ del._armed = true; del.textContent = "Confirmar exclusão"; setTimeout(function(){ del._armed = false; del.textContent = "Excluir item"; }, 4000); return; }
-    D.items.splice(D.items.indexOf(i), 1); delete ADM.open[i.id]; renderAdmin();
+    D.items.splice(D.items.indexOf(i), 1); delete ADM.open[i.id]; if (ADM.editItem === i) ADM.editItem = null; renderAdmin();
   }, "danger");
   ac.appendChild(del); if (!isNew) f.appendChild(ac);
   return f;
