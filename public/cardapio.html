@@ -805,43 +805,77 @@ function orderText(name, phone, obs, addr, pay, troco, num, mapUrl){
   return lines.join("\n");
 }
 
-/* histórico de pedidos */
+/* histórico de pedidos protegido por confirmação SMS (Supabase Auth) */
+var customerHistoryAccessToken = null;
+function customerPhoneE164(v){
+  var d = normPhone(v);
+  if (d.length !== 10 && d.length !== 11) return "";
+  return "+55" + d;
+}
+function customerAuthHeaders(token){
+  return {"apikey":DB_KEY,"Authorization":"Bearer "+token,"Content-Type":"application/json"};
+}
 function openHistory(prefill){
   closeLayer(); openLayer();
-  var scrim = el("div", "scrim"); layer.appendChild(scrim);
-  var modal = el("div", "modal"); modal.addEventListener("mousedown", function(e){ if (e.target === modal) closeLayer(); });
-  var sh = el("div", "sheet"); sh.setAttribute("role", "dialog"); sh.setAttribute("aria-label", "Histórico de pedidos");
-  sh.appendChild(el("h2", null, "Histórico de pedidos"));
-  sh.appendChild(el("p", "fine", "Digite o celular usado nos pedidos. O histórico fica guardado só neste aparelho e navegador."));
-  var lb = el("label"); lb.htmlFor = "hTel"; lb.appendChild(document.createTextNode("Celular (com DDD)"));
-  var inp = el("input"); inp.id = "hTel"; inp.type = "tel"; inp.inputMode = "tel"; inp.placeholder = "(66) 99999-9999"; inp.value = prefill ? maskPhone(prefill) : "";
+  var scrim=el("div","scrim"); layer.appendChild(scrim);
+  var modal=el("div","modal"); modal.addEventListener("mousedown",function(e){if(e.target===modal)closeLayer();});
+  var sh=el("div","sheet"); sh.setAttribute("role","dialog"); sh.setAttribute("aria-label","Histórico de pedidos");
+  sh.appendChild(el("h2",null,"Histórico de pedidos"));
+  sh.appendChild(el("p","fine","Para proteger seus pedidos, confirme o celular cadastrado. Enviaremos um código por SMS."));
+  var lb=el("label"); lb.htmlFor="hTel"; lb.appendChild(document.createTextNode("Celular com DDD"));
+  var inp=el("input"); inp.id="hTel"; inp.type="tel"; inp.inputMode="tel"; inp.autocomplete="tel"; inp.placeholder="(66) 99999-9999"; inp.value=prefill?maskPhone(prefill):"";
   lb.appendChild(inp); sh.appendChild(lb);
-  var list = el("div", "hlist"); sh.appendChild(list);
-  var clear = el("button", "sbtn danger", "Apagar histórico deste número"); clear.type = "button"; clear.hidden = true; sh.appendChild(clear);
-  var back = el("button", "btn ghost", "Voltar ao pedido"); back.type = "button"; back.addEventListener("click", openDrawer); sh.appendChild(back);
+  var codeLabel=el("label"); codeLabel.htmlFor="hCode"; codeLabel.appendChild(document.createTextNode("Código recebido por SMS"));
+  var code=el("input"); code.id="hCode"; code.type="text"; code.inputMode="numeric"; code.autocomplete="one-time-code"; code.maxLength=8; code.placeholder="Digite o código"; code.hidden=true;
+  codeLabel.appendChild(code); codeLabel.hidden=true; sh.appendChild(codeLabel);
+  var status=el("p","msg",""); sh.appendChild(status);
+  var list=el("div","hlist"); sh.appendChild(list);
+  var send=el("button","btn","Enviar código por SMS"); send.type="button"; sh.appendChild(send);
+  var verify=el("button","btn","Confirmar código e ver pedidos"); verify.type="button"; verify.hidden=true; sh.appendChild(verify);
+  var back=el("button","btn ghost","Voltar ao pedido"); back.type="button"; back.addEventListener("click",openDrawer); sh.appendChild(back);
   modal.appendChild(sh); layer.appendChild(modal);
-  function paint(){
-    var d = normPhone(inp.value); list.textContent = ""; clear.hidden = true;
-    if (d.length < 10){ list.appendChild(el("p", "msg", "Digite o número completo para ver os pedidos.")); return; }
-    var items = hGet(d);
-    if (!items.length){ list.appendChild(el("p", "msg", "Nenhum pedido guardado para este número neste aparelho.")); return; }
-    clear.hidden = false;
+  inp.addEventListener("input",function(){inp.value=maskPhone(inp.value);});
+  function showOrders(items){
+    list.textContent="";
+    if(!items.length){list.appendChild(el("p","msg","Nenhum pedido encontrado para este celular."));return;}
     items.forEach(function(en){
-      var c = el("div", "hent"), top = el("div", "sumrow");
-      top.appendChild(el("span", null, (en.n ? "Pedido nº " + en.n + " · " : "") + fmtWhen(en.t) + " · " + (en.mode === "entrega" ? "Entrega" : "Retirada")));
-      var tt = el("strong", null, brl(en.total)); tt.style.color = "var(--fg)"; top.appendChild(tt); c.appendChild(top);
-      var ul = el("ul"); (en.lines || []).forEach(function(l){ ul.appendChild(el("li", null, l.qty + "× " + l.name)); }); c.appendChild(ul);
-      if (en.mode === "entrega" && en.fee > 0) c.appendChild(el("small", null, "Inclui taxa de entrega de " + brl(en.fee) + "."));
-      var rp = el("button", "sbtn", "Repetir este pedido"); rp.type = "button";
-      rp.addEventListener("click", function(){ repeatOrder(en); openDrawer(); }); c.appendChild(rp); list.appendChild(c);
+      var c=el("div","hent"),top=el("div","sumrow");
+      top.appendChild(el("span",null,(en.n?"Pedido nº "+en.n+" · ":"")+fmtWhen(en.t)+" · "+(en.mode==="entrega"?"Entrega":"Retirada")));
+      var tt=el("strong",null,brl(en.total));tt.style.color="var(--fg)";top.appendChild(tt);c.appendChild(top);
+      (en.lines||[]).forEach(function(l){c.appendChild(el("p","fine",(l.qty||1)+"x "+(l.name||"Item")+" — "+brl((Number(l.price)||0)*(Number(l.qty)||1))));});
+      if(en.address)c.appendChild(el("p","fine","Endereço: "+en.address));
+      if(en.obs)c.appendChild(el("p","fine","Observações: "+en.obs));
+      var rp=el("button","sbtn","Repetir este pedido");rp.type="button";rp.addEventListener("click",function(){repeatOrder(en);openDrawer();});
+      c.appendChild(rp);list.appendChild(c);
     });
   }
-  inp.addEventListener("input", function(){ inp.value = maskPhone(inp.value); paint(); });
-  clear.addEventListener("click", function(){
-    if (!clear._armed){ clear._armed = true; clear.textContent = "Confirmar: apagar tudo deste número"; setTimeout(function(){ clear._armed = false; clear.textContent = "Apagar histórico deste número"; }, 4000); return; }
-    hClear(normPhone(inp.value)); clear._armed = false; clear.textContent = "Apagar histórico deste número"; paint();
+  send.addEventListener("click",function(){
+    var phone=customerPhoneE164(inp.value);
+    if(!phone){status.textContent="Digite um celular válido com DDD.";return;}
+    send.disabled=true;status.textContent="Enviando código por SMS…";
+    fetch(DB_URL+"/auth/v1/otp",{method:"POST",headers:{"apikey":DB_KEY,"Content-Type":"application/json"},body:JSON.stringify({phone:phone,create_user:true})})
+      .then(function(r){if(!r.ok) return r.json().then(function(x){throw new Error(x.msg||x.message||"Não foi possível enviar o SMS.");});return r.json().catch(function(){return {};});})
+      .then(function(){codeLabel.hidden=false;code.hidden=false;verify.hidden=false;send.textContent="Reenviar código";status.textContent="Código enviado. Confira as mensagens do celular e digite o código recebido.";})
+      .catch(function(e){status.textContent=e.message||"Falha ao enviar o SMS. Tente novamente.";})
+      .finally(function(){send.disabled=false;});
   });
-  paint(); inp.focus();
+  verify.addEventListener("click",function(){
+    var phone=customerPhoneE164(inp.value), otp=String(code.value||"").replace(/\D/g,"");
+    if(!phone||otp.length<4){status.textContent="Confira o celular e informe o código recebido.";return;}
+    verify.disabled=true;status.textContent="Validando código…";
+    fetch(DB_URL+"/auth/v1/verify",{method:"POST",headers:{"apikey":DB_KEY,"Content-Type":"application/json"},body:JSON.stringify({phone:phone,token:otp,type:"sms"})})
+      .then(function(r){if(!r.ok)return r.json().then(function(x){throw new Error(x.msg||x.message||"Código inválido ou expirado.");});return r.json();})
+      .then(function(auth){
+        if(!auth.access_token)throw new Error("Não foi possível validar o celular.");
+        customerHistoryAccessToken=auth.access_token;
+        return fetch(DB_URL+"/rest/v1/rpc/list_customer_orders",{method:"POST",headers:customerAuthHeaders(auth.access_token),body:"{}"});
+      })
+      .then(function(r){if(!r.ok)return r.json().then(function(x){throw new Error(x.message||"Não foi possível consultar o histórico.");});return r.json();})
+      .then(function(items){status.textContent="Celular confirmado. Estes são os pedidos vinculados a ele:";showOrders(Array.isArray(items)?items:[]);send.hidden=true;verify.hidden=true;codeLabel.hidden=true;inp.disabled=true;})
+      .catch(function(e){status.textContent=e.message||"Não foi possível validar o código.";})
+      .finally(function(){verify.disabled=false;});
+  });
+  inp.focus();
 }
 
 function openCheckout(){
