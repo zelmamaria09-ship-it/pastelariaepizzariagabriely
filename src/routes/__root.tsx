@@ -18,18 +18,21 @@ function NotFoundComponent() {
 
   useEffect(() => {
     let active = true;
-    fetch("/cardapio.html?config=" + Date.now(), { cache: "no-store" })
+    fetch(
+      "https://thbxijonwywhsrlrxrwy.supabase.co/rest/v1/menu_state?id=eq.1&select=data",
+      {
+        headers: { apikey: "sb_publishable_pCm1k4F5_ONZA-3ByD9UGA_aTeW14N9" },
+        cache: "no-store",
+      },
+    )
       .then((response) => {
         if (!response.ok) throw new Error("Não foi possível carregar as configurações.");
-        return response.text();
+        return response.json();
       })
-      .then((html) => {
-        const doc = new DOMParser().parseFromString(html, "text/html");
-        const state = doc.getElementById("menu-state")?.textContent;
-        if (!state) return;
-        const menu = JSON.parse(state);
-        if (active && typeof menu?.store?.notFoundEnabled === "boolean") {
-          setCustomEnabled(menu.store.notFoundEnabled);
+      .then((rows) => {
+        const enabled = rows?.[0]?.data?.store?.notFoundEnabled;
+        if (active && typeof enabled === "boolean") {
+          setCustomEnabled(enabled);
         }
       })
       .catch(() => {
