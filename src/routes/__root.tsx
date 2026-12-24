@@ -8,69 +8,20 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
-  const [customEnabled, setCustomEnabled] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    fetch(
-      "https://thbxijonwywhsrlrxrwy.supabase.co/rest/v1/menu_state?id=eq.1&select=data",
-      {
-        headers: { apikey: "sb_publishable_pCm1k4F5_ONZA-3ByD9UGA_aTeW14N9" },
-        cache: "no-store",
-      },
-    )
-      .then((response) => {
-        if (!response.ok) throw new Error("Não foi possível carregar as configurações.");
-        return response.json();
-      })
-      .then((rows) => {
-        const enabled = rows?.[0]?.data?.store?.notFoundEnabled;
-        if (active && typeof enabled === "boolean") {
-          setCustomEnabled(enabled);
-        }
-      })
-      .catch(() => {
-        // Mantém a página personalizada ativa se a configuração não puder ser consultada.
-      });
-    return () => { active = false; };
-  }, []);
-
-  if (!customEnabled) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-background px-4">
-        <div className="text-center">
-          <h1 className="text-5xl font-bold text-foreground">404</h1>
-          <p className="mt-3 text-muted-foreground">Página não encontrada.</p>
-          <Link to="/" className="mt-5 inline-flex text-primary underline underline-offset-4">
-            Voltar ao início
-          </Link>
-        </div>
-      </main>
-    );
-  }
-
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#17120f] px-4 py-10 text-[#fff8ef]">
-      <div className="w-full max-w-lg rounded-3xl border border-[#6d4936] bg-[#241a15] px-7 py-12 text-center shadow-2xl sm:px-12">
-        <img
-          src="/404-gabriely.svg"
-          alt="Ilustração da Pastelaria Gabriely com uma pizza e o erro 404"
-          className="mx-auto mb-5 block h-auto w-full max-w-md"
-        />
-        <p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#f0b35b]">
-          Pastelaria e Pizzaria Gabriely
-        </p>
-        <h1 className="mt-5 text-7xl font-black tracking-tight text-[#f0b35b]">404</h1>
-        <h2 className="mt-3 text-2xl font-bold">Ops! Página não encontrada</h2>
-        <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-[#d8c9bd]">
-          O endereço que você tentou acessar não existe ou foi alterado. Volte ao cardápio para continuar seu pedido.
-        </p>
+    <main className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="text-center">
+        <h1 className="text-5xl font-bold text-foreground">404</h1>
+        <p className="mt-3 text-muted-foreground">Página não encontrada.</p>
+        <Link to="/" className="mt-5 inline-flex text-primary underline underline-offset-4">
+          Voltar ao início
+        </Link>
       </div>
     </main>
   );
