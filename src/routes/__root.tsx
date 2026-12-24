@@ -8,30 +8,72 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
+  const [customEnabled, setCustomEnabled] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/cardapio.html?config=" + Date.now(), { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) throw new Error("Não foi possível carregar as configurações.");
+        return response.text();
+      })
+      .then((html) => {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const state = doc.getElementById("menu-state")?.textContent;
+        if (!state) return;
+        const menu = JSON.parse(state);
+        if (active && typeof menu?.store?.notFoundEnabled === "boolean") {
+          setCustomEnabled(menu.store.notFoundEnabled);
+        }
+      })
+      .catch(() => {
+        // Mantém a página personalizada ativa se a configuração não puder ser consultada.
+      });
+    return () => { active = false; };
+  }, []);
+
+  if (!customEnabled) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background px-4">
+        <div className="text-center">
+          <h1 className="text-5xl font-bold text-foreground">404</h1>
+          <p className="mt-3 text-muted-foreground">Página não encontrada.</p>
+          <Link to="/" className="mt-5 inline-flex text-primary underline underline-offset-4">
+            Voltar ao início
           </Link>
         </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#17120f] px-4 py-10 text-[#fff8ef]">
+      <div className="w-full max-w-lg rounded-3xl border border-[#6d4936] bg-[#241a15] px-7 py-12 text-center shadow-2xl sm:px-12">
+        <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[#f0b35b] text-3xl" aria-hidden="true">
+          🍕
+        </div>
+        <p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#f0b35b]">
+          Pastelaria e Pizzaria Gabriely
+        </p>
+        <h1 className="mt-5 text-7xl font-black tracking-tight text-[#f0b35b]">404</h1>
+        <h2 className="mt-3 text-2xl font-bold">Ops! Página não encontrada</h2>
+        <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-[#d8c9bd]">
+          O endereço que você tentou acessar não existe ou foi alterado. Volte ao cardápio para continuar seu pedido.
+        </p>
+        <Link
+          to="/"
+          className="mt-8 inline-flex items-center justify-center rounded-full bg-[#f0b35b] px-7 py-3 text-sm font-bold text-[#241a15] transition-colors hover:bg-[#ffd18b]"
+        >
+          Voltar ao cardápio
+        </Link>
       </div>
-    </div>
+    </main>
   );
 }
 
