@@ -55,9 +55,11 @@ function NotFoundComponent() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#17120f] px-4 py-10 text-[#fff8ef]">
       <div className="w-full max-w-lg rounded-3xl border border-[#6d4936] bg-[#241a15] px-7 py-12 text-center shadow-2xl sm:px-12">
-        <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[#f0b35b] text-3xl" aria-hidden="true">
-          🍕
-        </div>
+        <img
+          src="/404-gabriely.svg"
+          alt="Ilustração da Pastelaria Gabriely com uma pizza e o erro 404"
+          className="mx-auto mb-5 block h-auto w-full max-w-md"
+        />
         <p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#f0b35b]">
           Pastelaria e Pizzaria Gabriely
         </p>
