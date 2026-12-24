@@ -1667,6 +1667,9 @@ function tabStore(box){
     if (h){ var a = txt(h, "o", "time"), b = txt(h, "c", "time"); a.setAttribute("aria-label", "Abre " + DAYS[d]); b.setAttribute("aria-label", "Fecha " + DAYS[d]); row.appendChild(a); row.appendChild(b); }
     box.appendChild(row);
   });
+  if (st.notFoundEnabled === undefined) st.notFoundEnabled = true;
+  box.appendChild(chk("Ativar página personalizada de erro 404", st, "notFoundEnabled"));
+  box.appendChild(el("p", "msg", "Quando ativada, visitantes que acessarem um endereço inexistente verão uma página personalizada da Pastelaria Gabriely."));
   box.appendChild(el("h3", null, "Rodapé"));
   box.appendChild(fld("Endereço", area(st, "address", 2)));
   box.appendChild(fld("Link do Google Maps (botão Como chegar)", txt(st, "mapsUrl"), "Cole o link do local no Google Maps. Se vazio, usa o endereço acima."));
