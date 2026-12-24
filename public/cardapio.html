@@ -299,6 +299,9 @@ details.sumd .sum{margin-top:6px}
     </div>
     <div class="hero-stage" id="heroStage"><img src="/__l5e/assets-v1/109f4a16-c24f-4e32-9ef0-a68fa3b74a96/logo-gabriely.png" width="720" height="720" alt="Logo da Pastelaria e Pizzaria Gabriely: um pastel e uma fatia de pizza sorrindo dentro de um selo redondo" loading="eager" decoding="async"></div>
   </section>
+  <div id="homeImageWrap" class="wrap" style="display:none;text-align:center;padding:12px 16px 22px">
+    <img src="/home-gabriely.svg" alt="Ilustração de boas-vindas da Pastelaria e Pizzaria Gabriely" loading="lazy" decoding="async" style="display:block;width:100%;max-width:520px;height:auto;margin:0 auto;border-radius:22px">
+  </div>
   <div class="notice" id="notice" role="status" hidden></div>
 </div>
 
@@ -626,6 +629,8 @@ function renderHours(){
 function renderStoreInfo(){
   var st = S.store, nt = $("notice");
   nt.textContent = st.notice || ""; nt.hidden = !st.notice;
+  var homeImage = $("homeImageWrap");
+  if (homeImage) homeImage.style.display = st.homeImageEnabled === true ? "block" : "none";
   $("phoneShow").textContent = fmtPhone(waDigits()); $("copyPhone").href = whatsappLink(waDigits(),"");
   var ig = $("igRow"); ig.textContent = "Instagram: ";
   if (st.instagram){ var a = el("a", null, "@" + st.instagram); a.href = "https://www.instagram.com/" + encodeURIComponent(st.instagram); a.target = "_blank"; a.rel = "noopener"; ig.appendChild(a); } else ig.hidden = true;
@@ -1667,9 +1672,9 @@ function tabStore(box){
     if (h){ var a = txt(h, "o", "time"), b = txt(h, "c", "time"); a.setAttribute("aria-label", "Abre " + DAYS[d]); b.setAttribute("aria-label", "Fecha " + DAYS[d]); row.appendChild(a); row.appendChild(b); }
     box.appendChild(row);
   });
-  if (st.notFoundEnabled === undefined) st.notFoundEnabled = true;
-  box.appendChild(chk("Ativar página personalizada de erro 404", st, "notFoundEnabled"));
-  box.appendChild(el("p", "msg", "Quando ativada, visitantes que acessarem um endereço inexistente verão uma página personalizada da Pastelaria Gabriely."));
+  if (st.homeImageEnabled === undefined) st.homeImageEnabled = false;
+  box.appendChild(chk("Exibir imagem de destaque na página inicial", st, "homeImageEnabled"));
+  box.appendChild(el("p", "msg", "Ative para mostrar a ilustração da Gabriely na página principal do cardápio."));
   box.appendChild(el("h3", null, "Rodapé"));
   box.appendChild(fld("Endereço", area(st, "address", 2)));
   box.appendChild(fld("Link do Google Maps (botão Como chegar)", txt(st, "mapsUrl"), "Cole o link do local no Google Maps. Se vazio, usa o endereço acima."));
