@@ -68,12 +68,6 @@ function NotFoundComponent() {
         <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-[#d8c9bd]">
           O endereço que você tentou acessar não existe ou foi alterado. Volte ao cardápio para continuar seu pedido.
         </p>
-        <Link
-          to="/"
-          className="mt-8 inline-flex items-center justify-center rounded-full bg-[#f0b35b] px-7 py-3 text-sm font-bold text-[#241a15] transition-colors hover:bg-[#ffd18b]"
-        >
-          Voltar ao cardápio
-        </Link>
       </div>
     </main>
   );
